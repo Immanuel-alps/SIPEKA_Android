@@ -1,21 +1,35 @@
 package com.example.sipeka.pemanen
 
 import android.os.Bundle
+import android.view.View
 import android.widget.SimpleAdapter
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.sipeka.R
 import com.example.sipeka.TampilanHelper
 import com.example.sipeka.data.DataPanen
 import com.example.sipeka.data.Format
 import com.example.sipeka.data.RepositoriPanen
+import com.example.sipeka.data.RepositoriPemanen
+import com.example.sipeka.data.api.PesanError
+import com.example.sipeka.data.model.PemanenModel
 import com.example.sipeka.databinding.ActivityDataPemanenBinding
+import com.example.sipeka.databinding.DialogFormPemanenBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 /**
  * Pertemuan 11 – SimpleAdapter: halaman Data Pemanen.
- * Menampilkan rekap premi setiap pemanen di ListView memakai SimpleAdapter.
+ * Pertemuan 13 – CRUD tabel sipeka.pemanen di Supabase:
+ *   CREATE : tombol "Tambah pemanen"
+ *   READ   : daftar pemanen (ListView + SimpleAdapter)
+ *   UPDATE : ketuk pemanen → Ubah
+ *   DELETE : ketuk pemanen → Hapus
  *
- * Sumber: https://developer.android.com/reference/android/widget/SimpleAdapter
+ * Sumber: https://developer.android.com/reference/android/widget/SimpleAdapter,
+ *         modul Pertemuan 12 (Supabase REST API & Retrofit)
  */
 class DataPemanenActivity : AppCompatActivity() {
 
@@ -32,26 +46,44 @@ class DataPemanenActivity : AppCompatActivity() {
         supportActionBar?.title = getString(R.string.judul_data_pemanen)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        tampilkanDaftarPemanen()
+        // CREATE
+        binding.fabTambah.setOnClickListener { tampilkanForm(null) }
+
+        muatData()
+    }
+
+    // ================= READ =================
+
+    /** Ambil data pemanen & panen dari Supabase, lalu tampilkan */
+    private fun muatData() {
+        jalankan {
+            RepositoriPemanen.muat()
+            RepositoriPanen.muat()   // untuk rekap jumlah panen & premi tiap pemanen
+            tampilkanDaftarPemanen()
+        }
     }
 
     private fun tampilkanDaftarPemanen() {
+        val daftarPemanen = RepositoriPemanen.semua()
         val semuaPanen = RepositoriPanen.semua()
 
         // 1. Siapkan data: satu Map (key → teks) untuk setiap baris
-        val daftarBaris = RepositoriPanen.daftarPemanen.map { nama ->
-            val panenPemanen = semuaPanen.filter { it.pemanen == nama }
+        val daftarBaris = daftarPemanen.map { pemanen ->
+            val panenPemanen = semuaPanen.filter { it.pemanenId == pemanen.id }
             val menunggu = panenPemanen.count { it.status == DataPanen.STATUS_MENUNGGU }
             mapOf(
-                KEY_INISIAL to Format.inisial(nama),
-                KEY_NAMA to nama,
+                KEY_INISIAL to Format.inisial(pemanen.nama),
+                KEY_NAMA to pemanen.nama,
                 KEY_DETAIL to getString(
-                    R.string.detail_pemanen,
+                    R.string.detail_pemanen_lengkap,
+                    pemanen.noHp ?: "-",
+                    pemanen.blokUtama ?: "-",
                     panenPemanen.size,
                     Format.kg(panenPemanen.sumOf { it.beratKg })
                 ),
                 KEY_PREMI to Format.rupiah(panenPemanen.sumOf { it.premi.total }),
                 KEY_STATUS to when {
+                    !pemanen.aktif -> getString(R.string.status_nonaktif)
                     panenPemanen.isEmpty() -> getString(R.string.status_belum_panen)
                     menunggu > 0 -> getString(R.string.status_ada_menunggu, menunggu)
                     else -> getString(R.string.status_lunas)
@@ -69,23 +101,23 @@ class DataPemanenActivity : AppCompatActivity() {
 
         binding.tvRingkasan.text = getString(
             R.string.ringkasan_pemanen,
-            RepositoriPanen.daftarPemanen.size,
+            daftarPemanen.size,
             Format.rupiah(RepositoriPanen.totalPremi())
         )
 
-        // 4. Baris diketuk → tampilkan rincian premi pemanen tersebut
+        // 4. Baris diketuk → rincian + tombol Ubah / Hapus
         binding.listPemanen.setOnItemClickListener { _, _, posisi, _ ->
-            tampilkanRincian(RepositoriPanen.daftarPemanen[posisi])
+            tampilkanRincian(daftarPemanen[posisi])
         }
     }
 
-    private fun tampilkanRincian(nama: String) {
-        val panenPemanen = RepositoriPanen.semua().filter { it.pemanen == nama }
+    private fun tampilkanRincian(pemanen: PemanenModel) {
+        val panenPemanen = RepositoriPanen.semua().filter { it.pemanenId == pemanen.id }
         val dibayar = panenPemanen.filter { it.status == DataPanen.STATUS_DIBAYAR }.sumOf { it.premi.total }
         val menunggu = panenPemanen.filter { it.status == DataPanen.STATUS_MENUNGGU }.sumOf { it.premi.total }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle(nama)
+            .setTitle(pemanen.nama)
             .setIcon(R.drawable.ic_person)
             .setMessage(
                 getString(
@@ -96,8 +128,88 @@ class DataPemanenActivity : AppCompatActivity() {
                     Format.rupiah(menunggu)
                 )
             )
-            .setPositiveButton(R.string.ok, null)
+            .setPositiveButton(R.string.ubah) { _, _ -> tampilkanForm(pemanen) }   // UPDATE
+            .setNegativeButton(R.string.hapus) { _, _ -> konfirmasiHapus(pemanen) } // DELETE
+            .setNeutralButton(R.string.tutup, null)
             .show()
+    }
+
+    // ================= CREATE & UPDATE =================
+
+    /** pemanen = null → form tambah, selain itu → form ubah */
+    private fun tampilkanForm(pemanen: PemanenModel?) {
+        val form = DialogFormPemanenBinding.inflate(layoutInflater)
+        form.actBlokUtama.setSimpleItems(RepositoriPanen.daftarBlok.toTypedArray())
+        form.switchAktif.visibility = if (pemanen == null) View.GONE else View.VISIBLE
+        if (pemanen != null) {
+            form.etNamaPemanen.setText(pemanen.nama)
+            form.etNoHp.setText(pemanen.noHp)
+            form.actBlokUtama.setText(pemanen.blokUtama, false)
+            form.switchAktif.isChecked = pemanen.aktif
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(if (pemanen == null) R.string.tambah_pemanen else R.string.ubah_pemanen)
+            .setView(form.root)
+            .setNegativeButton(R.string.batal, null)
+            .setPositiveButton(R.string.simpan, null) // listener dipasang setelah show() agar dialog tidak langsung tertutup
+            .show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val nama = form.etNamaPemanen.text.toString().trim()
+            val noHp = form.etNoHp.text.toString().trim().ifEmpty { null }
+            val blok = form.actBlokUtama.text.toString().ifEmpty { null }
+            if (nama.isEmpty()) {
+                form.tilNamaPemanen.error = getString(R.string.error_nama_kosong)
+                return@setOnClickListener
+            }
+
+            jalankan {
+                if (pemanen == null) {
+                    RepositoriPemanen.tambah(nama, noHp, blok)                                    // POST
+                } else {
+                    RepositoriPemanen.ubah(pemanen.id, nama, noHp, blok, form.switchAktif.isChecked) // PATCH
+                }
+                dialog.dismiss()
+                Toast.makeText(this, getString(R.string.pemanen_tersimpan, nama), Toast.LENGTH_SHORT).show()
+                tampilkanDaftarPemanen()
+            }
+        }
+    }
+
+    // ================= DELETE =================
+
+    private fun konfirmasiHapus(pemanen: PemanenModel) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.hapus)
+            .setMessage(getString(R.string.konfirmasi_hapus_pemanen, pemanen.nama))
+            .setNegativeButton(R.string.batal, null)
+            .setPositiveButton(R.string.hapus) { _, _ ->
+                jalankan {
+                    RepositoriPemanen.hapus(pemanen.id)                                           // DELETE
+                    Toast.makeText(this, getString(R.string.pemanen_terhapus, pemanen.nama), Toast.LENGTH_SHORT).show()
+                    tampilkanDaftarPemanen()
+                }
+            }
+            .show()
+    }
+
+    /** Menjalankan request Supabase di coroutine + menampilkan loading & pesan error */
+    private fun jalankan(aksi: suspend () -> Unit) {
+        lifecycleScope.launch {
+            binding.progress.visibility = View.VISIBLE
+            try {
+                aksi()
+            } catch (e: Exception) {
+                MaterialAlertDialogBuilder(this@DataPemanenActivity)
+                    .setTitle(R.string.judul_error)
+                    .setMessage(PesanError.dari(e))
+                    .setPositiveButton(R.string.ok, null)
+                    .show()
+            } finally {
+                binding.progress.visibility = View.GONE
+            }
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {
