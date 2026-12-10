@@ -2,6 +2,10 @@ package com.example.sipeka
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.example.sipeka.data.RepositoriUser
+import com.example.sipeka.data.api.PesanError
+import kotlinx.coroutines.launch
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -64,22 +68,40 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        // 4. Boleh masuk jika memenuhi SALAH SATU kondisi
-        val kondisi1 = username == password                                 // username == password
-        val kondisi2 = session.cocokDenganAkunTerdaftar(username, password)  // data SharedPreferences
-
-        if (kondisi1 || kondisi2) {
-            // 5a. Berhasil -> simpan isLogin = true lalu ke halaman Home
+        // 4. Kondisi lama (akun demo): username == password
+        if (username == password) {
             session.simpanUserBiometrik(username)   // Fitur 1: lain kali bisa masuk pakai sidik jari
             masukKeHome(username)
-        } else {
-            // 5b. Gagal -> tampilkan MaterialAlertDialog
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.judul_login_gagal)
-                .setMessage(R.string.error_login_gagal)
-                .setPositiveButton(R.string.ok, null)
-                .show()
+            return
         }
+
+        // 5. Pertemuan 13: cek akun hasil Register di tabel users (Supabase)
+        binding.btnMasuk.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val user = RepositoriUser.login(username, password)
+                if (user != null) {
+                    // 5a. Berhasil -> simpan isLogin = true lalu ke halaman Home
+                    session.simpanUserBiometrik(user.username)
+                    masukKeHome(user.username)
+                } else {
+                    // 5b. Gagal -> tampilkan MaterialAlertDialog
+                    tampilkanLoginGagal(getString(R.string.error_login_gagal))
+                }
+            } catch (e: Exception) {
+                tampilkanLoginGagal(getString(R.string.error_server, PesanError.dari(e)))
+            } finally {
+                binding.btnMasuk.isEnabled = true
+            }
+        }
+    }
+
+    private fun tampilkanLoginGagal(pesan: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.judul_login_gagal)
+            .setMessage(pesan)
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     /** Simpan sesi login lalu buka halaman Home (dipakai login password & sidik jari) */

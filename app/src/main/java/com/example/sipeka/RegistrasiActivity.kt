@@ -2,6 +2,10 @@ package com.example.sipeka
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.example.sipeka.data.RepositoriUser
+import com.example.sipeka.data.api.PesanError
+import kotlinx.coroutines.launch
 import androidx.appcompat.app.AppCompatActivity
 import com.example.sipeka.databinding.ActivityRegistrasiBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -57,12 +61,28 @@ class RegistrasiActivity : AppCompatActivity() {
             return
         }
 
-        // 3. Lolos validasi -> simpan ke SharedPreferences
-        session.simpanRegistrasi(nama, email, username, password)
+        // 3. Pertemuan 13: lolos validasi -> INSERT ke tabel users di Supabase
+        binding.btnDaftar.isEnabled = false
+        binding.btnDaftar.text = getString(R.string.memproses)
+        lifecycleScope.launch {
+            try {
+                RepositoriUser.register(nama, email, username, password)
 
-        // 4. Tampilkan halaman informasi "Registrasi Berhasil"
-        startActivity(Intent(this, RegistrasiBerhasilActivity::class.java))
-        finish()
+                // nama & email tetap disimpan lokal untuk halaman "Registrasi Berhasil"
+                session.simpanRegistrasi(nama, email, username, password)
+
+                // 4. Tampilkan halaman informasi "Registrasi Berhasil"
+                startActivity(Intent(this@RegistrasiActivity, RegistrasiBerhasilActivity::class.java))
+                finish()
+            } catch (e: RepositoriUser.UsernameSudahDipakai) {
+                tampilkanError(e.message ?: "")
+            } catch (e: Exception) {
+                tampilkanError(getString(R.string.error_server, PesanError.dari(e)))
+            } finally {
+                binding.btnDaftar.isEnabled = true
+                binding.btnDaftar.text = getString(R.string.tombol_daftar)
+            }
+        }
     }
 
     private fun tampilkanError(pesan: String) {
