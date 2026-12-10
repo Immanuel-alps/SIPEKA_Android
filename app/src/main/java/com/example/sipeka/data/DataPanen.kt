@@ -3,6 +3,7 @@ package com.example.sipeka.data
 /** Satu catatan hasil panen seorang pemanen */
 data class DataPanen(
     val id: Int,
+    val pemanenId: Int,         // Pertemuan 13: relasi ke tabel pemanen
     val pemanen: String,
     val blok: String,
     val tanggal: String,

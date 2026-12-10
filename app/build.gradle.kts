@@ -1,5 +1,13 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+// Pertemuan 13: URL & publishable key Supabase dibaca dari local.properties (tidak ikut ke Git)
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -16,6 +24,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "SUPABASE_URL", "\"${localProps.getProperty("SUPABASE_URL", "")}\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"${localProps.getProperty("SUPABASE_KEY", "")}\"")
     }
 
     buildTypes {
@@ -32,6 +43,7 @@ android {
 
     buildFeatures{
         viewBinding = true
+        buildConfig = true   // Pertemuan 13: BuildConfig.SUPABASE_URL & SUPABASE_KEY
     }
 }
 
@@ -46,6 +58,9 @@ dependencies {
     implementation(libs.androidx.recyclerview) // Pertemuan 11: RecyclerView
     implementation(libs.androidx.viewpager2)   // Pertemuan 11: On Board Screen
     implementation(libs.dotsindicator)         // Pertemuan 11: titik indikator onboarding
+    implementation(libs.retrofit)                     // Pertemuan 13: REST API Supabase
+    implementation(libs.retrofit.converter.gson)      // Pertemuan 13: JSON <-> data class
+    implementation(libs.kotlinx.coroutines.android)   // Pertemuan 13: suspend function
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

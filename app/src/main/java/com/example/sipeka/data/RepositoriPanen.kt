@@ -1,53 +1,113 @@
 package com.example.sipeka.data
 
+import com.example.sipeka.data.api.SupabaseClient
+import com.example.sipeka.data.model.PanenInput
+import com.example.sipeka.data.model.PanenModel
+import com.example.sipeka.data.model.ValidasiInput
+import retrofit2.HttpException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
 /**
- * Tempat menyimpan data panen selama aplikasi berjalan (sementara, di memori).
- * Nanti diganti dengan database Room / API server.
+ * Data panen SIPEKA.
+ * Pertemuan 13: data tidak lagi disimpan sementara di memori, tapi di tabel sipeka.panen (Supabase).
+ * Hasil GET terakhir disimpan sebagai cache, jadi fungsi seperti semua() / totalPremi() tetap bisa
+ * dipakai halaman Beranda, Validasi, Riwayat, dan Data Pemanen.
  */
 object RepositoriPanen {
 
-    val daftarPemanen = listOf("Andi Saputra", "Budi Rahman", "Siti Aminah", "Joko Prasetyo", "Rudi Hartono")
     val daftarBlok = listOf("A-03", "B-17", "C-08", "C-12", "D-05")
     val daftarGrade = listOf("A", "B", "C")
 
-    private var idTerakhir = 0
-    private val semuaData = mutableListOf<DataPanen>()
+    private var semuaData: List<DataPanen> = emptyList()
 
-    init {
-        // data contoh agar halaman Beranda, Validasi, dan Riwayat tidak kosong
-        tambah("Siti Aminah", "B-17", "28 Sep 2026", 1540, "A", false, 0, DataPanen.STATUS_DIBAYAR)
-        tambah("Joko Prasetyo", "A-03", "29 Sep 2026", 1675, "B", true, 2, DataPanen.STATUS_DIBAYAR)
-        tambah("Budi Rahman", "C-08", "30 Sep 2026", 1640, "B", true, 1)
-        tambah("Andi Saputra", "C-12", "30 Sep 2026", 1820, "A", false, 0)
-    }
+    // ================= READ =================
 
-    fun tambah(
-        pemanen: String, blok: String, tanggal: String, beratKg: Int, grade: String,
-        lahanSulit: Boolean, janjangMentah: Int, status: String = DataPanen.STATUS_MENUNGGU
-    ): DataPanen {
-        val premi = KalkulatorPremi.hitung(beratKg, lahanSulit, grade, janjangMentah)
-        idTerakhir++
-        val data = DataPanen(idTerakhir, pemanen, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah, premi, status)
-        semuaData.add(0, data) // data terbaru di paling atas
-        return data
+    suspend fun muat(): List<DataPanen> {
+        semuaData = SupabaseClient.panenApi.ambilSemua().map { it.keDataPanen() }
+        return semuaData
     }
 
     fun semua(): List<DataPanen> = semuaData
-
+    fun cari(id: Int): DataPanen? = semuaData.find { it.id == id }
     fun menungguValidasi(): List<DataPanen> = semuaData.filter { it.status == DataPanen.STATUS_MENUNGGU }
-
-    /** Tandai dibayar + simpan path tanda tangan digital pemanen (fitur tambahan Pertemuan 11) */
-    fun validasi(id: Int, pathTandaTangan: String?) {
-        semuaData.find { it.id == id }?.apply {
-            status = DataPanen.STATUS_DIBAYAR
-            tandaTangan = pathTandaTangan
-        }
-    }
-
     fun totalPremi(): Long = semuaData.sumOf { it.premi.total }
-
     fun totalPremiDibayar(): Long =
         semuaData.filter { it.status == DataPanen.STATUS_DIBAYAR }.sumOf { it.premi.total }
-
     fun jumlahPemanenAktif(): Int = semuaData.map { it.pemanen }.distinct().size
+
+    // ================= CREATE =================
+
+    suspend fun tambah(
+        pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
+        lahanSulit: Boolean, janjangMentah: Int
+    ): DataPanen {
+        val input = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah)
+        val baru = SupabaseClient.panenApi.tambah(input).first().keDataPanen()
+        muat()
+        return baru
+    }
+
+    // ================= UPDATE =================
+
+    suspend fun ubah(
+        id: Int, pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
+        lahanSulit: Boolean, janjangMentah: Int
+    ): DataPanen {
+        val input = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah)
+        val hasil = SupabaseClient.panenApi.ubah(SupabaseClient.eq(id), input).first().keDataPanen()
+        muat()
+        return hasil
+    }
+
+    /** Tandai dibayar + simpan path tanda tangan digital pemanen (fitur tambahan Pertemuan 11) */
+    suspend fun validasi(id: Int, pathTandaTangan: String?) {
+        val body = ValidasiInput(DataPanen.STATUS_DIBAYAR, pathTandaTangan, waktuSekarangIso())
+        SupabaseClient.panenApi.validasi(SupabaseClient.eq(id), body)
+        muat()
+    }
+
+    // ================= DELETE =================
+
+    suspend fun hapus(id: Int) {
+        val respon = SupabaseClient.panenApi.hapus(SupabaseClient.eq(id))
+        if (!respon.isSuccessful) throw HttpException(respon)
+        muat()
+    }
+
+    // ================= Konversi data =================
+
+    /** Premi dihitung di aplikasi (KalkulatorPremi) lalu ikut disimpan ke tabel */
+    private fun buatInput(
+        pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
+        lahanSulit: Boolean, janjangMentah: Int
+    ): PanenInput {
+        val premi = KalkulatorPremi.hitung(beratKg, lahanSulit, grade, janjangMentah)
+        return PanenInput(
+            pemanenId, Format.tanggalKeServer(tanggal), blok, beratKg, grade, lahanSulit, janjangMentah,
+            premi.premiDasar, premi.bonusMutu, premi.denda, premi.total
+        )
+    }
+
+    private fun PanenModel.keDataPanen() = DataPanen(
+        id = id,
+        pemanenId = pemanenId,
+        pemanen = pemanen?.nama ?: "-",
+        blok = blok,
+        tanggal = Format.tanggalDariServer(tanggal),
+        beratKg = beratKg,
+        grade = grade,
+        lahanSulit = lahanSulit,
+        janjangMentah = janjangMentah,
+        premi = KalkulatorPremi.hitung(beratKg, lahanSulit, grade, janjangMentah),
+        status = status,
+        tandaTangan = ttdPath
+    )
+
+    private fun waktuSekarangIso(): String =
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date())
 }

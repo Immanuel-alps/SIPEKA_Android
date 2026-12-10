@@ -217,7 +217,7 @@
     <string name="desk_grafik">Dalam ribu rupiah • hijau = sudah dibayar, jingga = menunggu validasi</string>
 
     <!-- ===== Pertemuan 9: Fitur 3 – Slip Premi PDF ===== -->
-    <string name="info_slip">Ketuk data berstatus Dibayar untuk membuat slip premi (PDF)</string>
+    <string name="info_slip">Ketuk data untuk membuat slip premi (PDF), mengubah, atau menghapus data panen</string>
     <string name="slip_belum_dibayar">Slip hanya bisa dibuat untuk data yang sudah dibayar</string>
     <string name="slip_siap_judul">Slip premi siap</string>
     <string name="slip_siap_pesan">%1$s berhasil dibuat. Mau dibuka atau dibagikan ke pemanen?</string>
@@ -254,4 +254,39 @@
     <string name="ttd_petunjuk">Tanda tangan di sini</string>
     <string name="ttd_ulangi">Ulangi</string>
     <string name="ttd_simpan">Simpan &amp; tandai dibayar</string>
+
+    <!-- ===== Pertemuan 13: Supabase (Register, CRUD Pemanen, CRUD Panen) ===== -->
+    <string name="memproses">Memproses…</string>
+    <string name="error_server">Gagal terhubung ke database Supabase.\n%1$s</string>
+    <string name="memuat_data">Memuat data dari Supabase…</string>
+    <string name="gagal_memuat">Gagal memuat data: %1$s</string>
+    <string name="simpan">Simpan</string>
+    <string name="ubah">Ubah</string>
+    <string name="hapus">Hapus</string>
+    <string name="tutup">Tutup</string>
+
+    <string name="tambah_pemanen">Tambah pemanen</string>
+    <string name="ubah_pemanen">Ubah data pemanen</string>
+    <string name="label_nama_pemanen">Nama pemanen</string>
+    <string name="label_no_hp">No. HP</string>
+    <string name="label_blok_utama">Blok utama</string>
+    <string name="label_aktif">Pemanen aktif</string>
+    <string name="error_nama_kosong">Nama pemanen wajib diisi</string>
+    <string name="pemanen_tersimpan">Data %1$s tersimpan di Supabase</string>
+    <string name="pemanen_terhapus">Data %1$s dihapus</string>
+    <string name="konfirmasi_hapus_pemanen">Hapus %1$s dari tabel pemanen?</string>
+    <string name="detail_pemanen_lengkap">%1$s • Blok %2$s • %3$d kali panen • %4$s</string>
+    <string name="status_nonaktif">Nonaktif</string>
+
+    <string name="judul_ubah_panen">Ubah Data Panen</string>
+    <string name="simpan_perubahan">Simpan perubahan</string>
+    <string name="panen_diubah">Data panen %1$s berhasil diubah</string>
+    <string name="panen_terhapus">Data panen %1$s dihapus</string>
+    <string name="aksi_panen_judul">Data panen %1$s</string>
+    <string name="aksi_buat_slip">Buat slip premi (PDF)</string>
+    <string name="aksi_ubah_panen">Ubah data panen</string>
+    <string name="aksi_hapus_panen">Hapus data panen</string>
+    <string name="konfirmasi_hapus_panen">Hapus data panen %1$s tanggal %2$s? Data di Supabase akan ikut terhapus.</string>
+    <string name="panen_sudah_dibayar">Data yang sudah dibayar tidak bisa diubah</string>
+    <string name="error_pemanen_tidak_ditemukan">Pemanen tidak ditemukan. Muat ulang data pemanen.</string>
 </resources>
