@@ -2,6 +2,11 @@ package com.example.sipeka.panen
 
 import android.app.DatePickerDialog
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.example.sipeka.data.RepositoriPemanen
+import com.example.sipeka.data.api.PesanError
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,8 +25,18 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-/** Halaman Input Panen: form hasil panen + estimasi premi otomatis */
+/**
+ * Halaman Input Panen: form hasil panen + estimasi premi otomatis.
+ * Pertemuan 13: data disimpan ke tabel sipeka.panen (Supabase)
+ *   - mode Tambah (CREATE) : dibuka dari tab Panen
+ *   - mode Ubah   (UPDATE) : dibuka dari Riwayat (argumen id panen)
+ */
 class PanenFragment : Fragment() {
+
+    /** null = mode Tambah, selain itu = id data panen yang sedang diubah */
+    private val idEdit: Int? by lazy {
+        arguments?.getInt(ARG_ID_EDIT, -1)?.takeIf { it > 0 }
+    }
 
     private var _binding: FragmentPanenBinding? = null
     private val binding get() = _binding!!
@@ -43,11 +58,12 @@ class PanenFragment : Fragment() {
 
         (requireActivity() as AppCompatActivity).setSupportActionBar(binding.toolbar)
         (requireActivity() as AppCompatActivity).supportActionBar?.apply {
-            title = getString(R.string.judul_panen)
+            title = getString(if (idEdit == null) R.string.judul_panen else R.string.judul_ubah_panen)
         }
 
         aturDropdown()
         aturTanggal()
+        muatPemanen()
 
         // setiap input berubah → hitung ulang estimasi premi
         binding.etBerat.doAfterTextChanged { hitungPremi() }
@@ -60,8 +76,37 @@ class PanenFragment : Fragment() {
         hitungPremi()
     }
 
+    /** Pertemuan 13: daftar pemanen diambil dari tabel pemanen (Supabase) */
+    private fun muatPemanen() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                if (RepositoriPemanen.semua().isEmpty()) RepositoriPemanen.muat()
+                if (idEdit != null && RepositoriPanen.cari(idEdit!!) == null) RepositoriPanen.muat()
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), getString(R.string.gagal_memuat, PesanError.dari(e)), Toast.LENGTH_LONG).show()
+            }
+            if (_binding == null) return@launch
+            binding.actPemanen.setSimpleItems(RepositoriPemanen.aktif().map { it.nama }.toTypedArray())
+            idEdit?.let { isiFormUntukUbah(it) }
+        }
+    }
+
+    /** Mode Ubah: isi form dengan data panen lama */
+    private fun isiFormUntukUbah(id: Int) {
+        val data = RepositoriPanen.cari(id) ?: return
+        binding.actPemanen.setText(data.pemanen, false)
+        binding.etTanggal.setText(data.tanggal)
+        binding.actBlok.setText(data.blok, false)
+        binding.etBerat.setText(data.beratKg.toString())
+        binding.actGrade.setText(data.grade, false)
+        binding.toggleLahan.check(if (data.lahanSulit) R.id.btnSulit else R.id.btnDatar)
+        binding.etMentah.setText(data.janjangMentah.toString())
+        binding.btnSimpan.text = getString(R.string.simpan_perubahan)
+        runCatching { kalender.time = formatTanggal.parse(data.tanggal)!! }
+        hitungPremi()
+    }
+
     private fun aturDropdown() {
-        binding.actPemanen.setSimpleItems(RepositoriPanen.daftarPemanen.toTypedArray())
         binding.actBlok.setSimpleItems(RepositoriPanen.daftarBlok.toTypedArray())
         binding.actGrade.setSimpleItems(RepositoriPanen.daftarGrade.toTypedArray())
         // nilai awal
@@ -117,28 +162,61 @@ class PanenFragment : Fragment() {
             return
         }
 
-        // simpan ke repositori (status awal: Menunggu validasi)
-        val data = RepositoriPanen.tambah(
-            pemanen = pemanen,
-            blok = binding.actBlok.text.toString(),
-            tanggal = binding.etTanggal.text.toString(),
-            beratKg = beratKg(),
-            grade = grade(),
-            lahanSulit = lahanSulit(),
-            janjangMentah = janjangMentah()
-        )
-        Toast.makeText(
-            requireContext(),
-            getString(R.string.panen_tersimpan, data.pemanen, Format.rupiah(data.premi.total)),
-            Toast.LENGTH_LONG
-        ).show()
+        val pemanenId = RepositoriPemanen.cari(pemanen)?.id
+        if (pemanenId == null) {
+            binding.tilPemanen.error = getString(R.string.error_pemanen_tidak_ditemukan)
+            return
+        }
 
-        // setelah tersimpan → buka tab Validasi
-        (requireActivity() as BaseActivity).pindahTab(R.id.menu_validasi)
+        // Pertemuan 13: simpan ke tabel panen di Supabase (status awal: Menunggu validasi)
+        binding.btnSimpan.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val blok = binding.actBlok.text.toString()
+                val tanggal = binding.etTanggal.text.toString()
+                val id = idEdit
+                if (id == null) {
+                    val data = RepositoriPanen.tambah(                                   // POST /panen
+                        pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah()
+                    )
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.panen_tersimpan, data.pemanen, Format.rupiah(data.premi.total)),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    // setelah tersimpan → buka tab Validasi
+                    (requireActivity() as BaseActivity).pindahTab(R.id.menu_validasi)
+                } else {
+                    val data = RepositoriPanen.ubah(                                     // PATCH /panen?id=eq.<id>
+                        id, pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah()
+                    )
+                    Toast.makeText(requireContext(), getString(R.string.panen_diubah, data.pemanen), Toast.LENGTH_LONG).show()
+                    // setelah diubah → kembali ke Riwayat
+                    (requireActivity() as BaseActivity).pindahTab(R.id.menu_riwayat)
+                }
+            } catch (e: Exception) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.judul_error)
+                    .setMessage(getString(R.string.error_server, PesanError.dari(e)))
+                    .setPositiveButton(R.string.ok, null)
+                    .show()
+            } finally {
+                _binding?.btnSimpan?.isEnabled = true
+            }
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val ARG_ID_EDIT = "id_edit"
+
+        /** idEdit = null → mode Tambah; selain itu → mode Ubah */
+        fun newInstance(idEdit: Int?) = PanenFragment().apply {
+            if (idEdit != null) arguments = Bundle().apply { putInt(ARG_ID_EDIT, idEdit) }
+        }
     }
 }

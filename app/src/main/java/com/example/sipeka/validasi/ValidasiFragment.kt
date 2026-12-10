@@ -1,6 +1,9 @@
 package com.example.sipeka.validasi
 
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.example.sipeka.data.api.PesanError
+import kotlinx.coroutines.launch
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -41,6 +44,19 @@ class ValidasiFragment : Fragment() {
         }
 
         tampilkanDaftar()
+        muatDariServer()
+    }
+
+    /** Pertemuan 13: ambil data terbaru dari tabel panen (Supabase) */
+    private fun muatDariServer() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                RepositoriPanen.muat()
+                if (_binding != null) tampilkanDaftar()
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), getString(R.string.gagal_memuat, PesanError.dari(e)), Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun tampilkanDaftar() {
@@ -102,14 +118,23 @@ class ValidasiFragment : Fragment() {
         tombolSimpan.setOnClickListener {
             if (dialogBinding.tandaTangan.kosong()) return@setOnClickListener
             val path = PenyimpananTtd.simpan(requireContext(), dialogBinding.tandaTangan.ambilBitmap(), data.id)
-            RepositoriPanen.validasi(data.id, path)
-            dialog.dismiss()
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.validasi_berhasil, data.pemanen),
-                Toast.LENGTH_SHORT
-            ).show()
-            tampilkanDaftar() // muat ulang daftar
+            tombolSimpan.isEnabled = false
+            // Pertemuan 13: UPDATE status di tabel panen (PATCH /panen?id=eq.<id>)
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    RepositoriPanen.validasi(data.id, path)
+                    dialog.dismiss()
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.validasi_berhasil, data.pemanen),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    tampilkanDaftar() // muat ulang daftar
+                } catch (e: Exception) {
+                    tombolSimpan.isEnabled = true
+                    Toast.makeText(requireContext(), PesanError.dari(e), Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 

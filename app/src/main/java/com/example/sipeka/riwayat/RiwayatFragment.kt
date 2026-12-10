@@ -2,6 +2,10 @@ package com.example.sipeka.riwayat
 
 import android.content.ActivityNotFoundException
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.example.sipeka.BaseActivity
+import com.example.sipeka.data.api.PesanError
+import kotlinx.coroutines.launch
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -52,25 +56,89 @@ class RiwayatFragment : Fragment() {
             title = getString(R.string.judul_riwayat)
         }
 
-        val semua = RepositoriPanen.semua()
+        // chip filter dipilih → tampilkan ulang daftar
+        binding.chipGroupFilter.setOnCheckedStateChangeListener { _, _ ->
+            tampilkanDaftar(dataTerfilter())
+        }
+        aturRecyclerView(RepositoriPanen.semua())
+        tampilkanRingkasan()
+
+        // Pertemuan 13: READ data terbaru dari tabel panen (Supabase)
+        muatDariServer()
+    }
+
+    /** Ringkasan total + grafik + daftar, dipanggil ulang setiap data berubah */
+    private fun tampilkanRingkasan() {
         val dibayar = RepositoriPanen.totalPremiDibayar()
         binding.tvTotalSemua.text = Format.rupiah(RepositoriPanen.totalPremi())
         binding.tvDibayar.text = Format.rupiah(dibayar)
         binding.tvMenunggu.text = Format.rupiah(RepositoriPanen.totalPremi() - dibayar)
 
-        // chip filter dipilih → tampilkan ulang daftar
-        binding.chipGroupFilter.setOnCheckedStateChangeListener { _, checkedIds ->
-            val filter = when (checkedIds.firstOrNull()) {
-                R.id.chipDibayar -> semua.filter { it.status == DataPanen.STATUS_DIBAYAR }
-                R.id.chipMenunggu -> semua.filter { it.status == DataPanen.STATUS_MENUNGGU }
-                else -> semua
-            }
-            tampilkanDaftar(filter)
-        }
-        aturRecyclerView(semua)
-
         // Pertemuan 9 – Fitur 2: grafik premi per pemanen
-        tampilkanGrafik(semua)
+        tampilkanGrafik(RepositoriPanen.semua())
+        tampilkanDaftar(dataTerfilter())
+    }
+
+    private fun dataTerfilter(): List<DataPanen> {
+        val semua = RepositoriPanen.semua()
+        return when (binding.chipGroupFilter.checkedChipId) {
+            R.id.chipDibayar -> semua.filter { it.status == DataPanen.STATUS_DIBAYAR }
+            R.id.chipMenunggu -> semua.filter { it.status == DataPanen.STATUS_MENUNGGU }
+            else -> semua
+        }
+    }
+
+    // ================= Pertemuan 13 – CRUD Data Panen (Supabase) =================
+
+    private fun muatDariServer() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                RepositoriPanen.muat()                                    // GET /panen
+                if (_binding != null) tampilkanRingkasan()
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), getString(R.string.gagal_memuat, PesanError.dari(e)), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    /** Baris riwayat diketuk → pilih: buat slip, ubah (UPDATE), atau hapus (DELETE) */
+    private fun tampilkanAksi(data: DataPanen) {
+        val bisaDiubah = data.status == DataPanen.STATUS_MENUNGGU
+        val pilihan = listOfNotNull(
+            getString(R.string.aksi_buat_slip),
+            if (bisaDiubah) getString(R.string.aksi_ubah_panen) else null,
+            getString(R.string.aksi_hapus_panen)
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.aksi_panen_judul, data.pemanen))
+            .setItems(pilihan.toTypedArray()) { _, i ->
+                when (pilihan[i]) {
+                    getString(R.string.aksi_buat_slip) -> buatSlip(data)
+                    getString(R.string.aksi_ubah_panen) -> (requireActivity() as BaseActivity).bukaEditPanen(data.id)
+                    else -> konfirmasiHapus(data)
+                }
+            }
+            .setNegativeButton(R.string.tutup, null)
+            .show()
+    }
+
+    private fun konfirmasiHapus(data: DataPanen) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.hapus)
+            .setMessage(getString(R.string.konfirmasi_hapus_panen, data.pemanen, data.tanggal))
+            .setNegativeButton(R.string.batal, null)
+            .setPositiveButton(R.string.hapus) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        RepositoriPanen.hapus(data.id)                    // DELETE /panen?id=eq.<id>
+                        Toast.makeText(requireContext(), getString(R.string.panen_terhapus, data.pemanen), Toast.LENGTH_SHORT).show()
+                        if (_binding != null) tampilkanRingkasan()
+                    } catch (e: Exception) {
+                        Toast.makeText(requireContext(), PesanError.dari(e), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .show()
     }
 
     // ================= Pertemuan 9 – Fitur 2: Grafik Premi (MPAndroidChart) =================
@@ -146,7 +214,7 @@ class RiwayatFragment : Fragment() {
 
     private fun aturRecyclerView(daftar: List<DataPanen>) {
         // 1. Adapter: data + aksi saat baris diketuk (buat slip PDF)
-        adapter = RiwayatAdapter(daftar) { data -> buatSlip(data) }
+        adapter = RiwayatAdapter(daftar) { data -> tampilkanAksi(data) }
 
         binding.rvRiwayat.apply {
             // 2. LayoutManager: daftar vertikal (LinearLayoutManager)

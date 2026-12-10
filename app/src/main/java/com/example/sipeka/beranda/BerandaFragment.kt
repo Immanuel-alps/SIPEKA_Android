@@ -2,6 +2,11 @@ package com.example.sipeka.beranda
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.example.sipeka.data.RepositoriPemanen
+import com.example.sipeka.data.api.PesanError
+import kotlinx.coroutines.launch
+import android.widget.Toast
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -50,6 +55,7 @@ class BerandaFragment : Fragment() {
         tampilkanRingkasan()
         aturMenuGrid()
         tampilkanAktivitas()
+        muatDariServer()
 
         // kartu "pembayaran menunggu" & "Lihat semua" → pindah tab
         binding.cardMenunggu.setOnClickListener {
@@ -57,6 +63,21 @@ class BerandaFragment : Fragment() {
         }
         binding.tvLihatSemua.setOnClickListener {
             (requireActivity() as BaseActivity).pindahTab(R.id.menu_riwayat)
+        }
+    }
+
+    /** Pertemuan 13: ringkasan Beranda dihitung dari tabel panen & pemanen di Supabase */
+    private fun muatDariServer() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                RepositoriPanen.muat()
+                RepositoriPemanen.muat()
+                if (_binding == null) return@launch
+                tampilkanRingkasan()
+                tampilkanAktivitas()
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), getString(R.string.gagal_memuat, PesanError.dari(e)), Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -73,7 +94,8 @@ class BerandaFragment : Fragment() {
     private fun tampilkanRingkasan() {
         val menunggu = RepositoriPanen.menungguValidasi()
         binding.tvTotalPremi.text = Format.rupiah(RepositoriPanen.totalPremi())
-        binding.tvJumlahPemanen.text = RepositoriPanen.jumlahPemanenAktif().toString()
+        binding.tvJumlahPemanen.text = RepositoriPemanen.aktif().size
+            .takeIf { it > 0 }?.toString() ?: RepositoriPanen.jumlahPemanenAktif().toString()
         binding.tvJumlahValidasi.text = menunggu.size.toString()
         binding.tvMenunggu.text = getString(R.string.pembayaran_menunggu, menunggu.size)
         binding.tvNilaiMenunggu.text =

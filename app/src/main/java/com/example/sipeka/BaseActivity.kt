@@ -45,7 +45,9 @@ class BaseActivity : AppCompatActivity() {
                     true
                 }
                 R.id.menu_panen -> {
-                    replaceFragment(PanenFragment())
+                    // Pertemuan 13: kalau dibuka dari Riwayat → form dalam mode Ubah
+                    replaceFragment(PanenFragment.newInstance(idPanenDiedit))
+                    idPanenDiedit = null
                     true
                 }
                 R.id.menu_validasi -> {
@@ -70,6 +72,20 @@ class BaseActivity : AppCompatActivity() {
             .replace(binding.fragmentContainer.id, fragment)
             //.addToBackStack(null) -> dinonaktifkan agar saat back langsung keluar aplikasi
             .commit()
+    }
+
+    /** Pertemuan 13: id data panen yang akan diubah (UPDATE) di tab Panen */
+    private var idPanenDiedit: Int? = null
+
+    /** Dipanggil dari Riwayat: buka tab Panen berisi data yang akan diubah */
+    fun bukaEditPanen(idPanen: Int) {
+        idPanenDiedit = idPanen
+        if (binding.bottomNavView.selectedItemId == R.id.menu_panen) {
+            replaceFragment(PanenFragment.newInstance(idPanen))
+            idPanenDiedit = null
+        } else {
+            pindahTab(R.id.menu_panen)
+        }
     }
 
     /** Dipanggil dari fragment untuk pindah tab, contoh: Beranda → Validasi */
