@@ -144,7 +144,7 @@
     <!-- ===== Pertemuan 11: Data Pemanen (SimpleAdapter) ===== -->
     <string name="judul_data_pemanen">Data Pemanen</string>
     <string name="ringkasan_pemanen">%1$d pemanen terdaftar • total premi %2$s</string>
-    <string name="info_data_pemanen">Rekap premi setiap pemanen. Ketuk nama untuk melihat rinciannya.</string>
+    <string name="info_data_pemanen">Rekap premi setiap pemanen. Ketuk nama untuk melihat rincian dan kartu QR pemanen.</string>
     <string name="detail_pemanen">%1$d kali panen • %2$s</string>
     <string name="status_belum_panen">Belum ada panen</string>
     <string name="status_ada_menunggu">%1$d menunggu</string>
@@ -154,7 +154,7 @@
     <!-- Input panen -->
     <string name="judul_panen">Input Data Panen</string>
     <string name="label_entri">ENTRI LAPANGAN</string>
-    <string name="desk_panen">Catat hasil panen pemanen, premi dihitung otomatis.</string>
+    <string name="desk_panen">Catat hasil panen pemanen, premi dihitung otomatis. Pemanen bisa dipilih dengan scan kartu QR.</string>
     <string name="rincian_panen">Rincian hasil panen</string>
     <string name="hint_pemanen">Pemanen</string>
     <string name="hint_tanggal">Tanggal panen</string>
@@ -289,4 +289,30 @@
     <string name="konfirmasi_hapus_panen">Hapus data panen %1$s tanggal %2$s? Data di Supabase akan ikut terhapus.</string>
     <string name="panen_sudah_dibayar">Data yang sudah dibayar tidak bisa diubah</string>
     <string name="error_pemanen_tidak_ditemukan">Pemanen tidak ditemukan. Muat ulang data pemanen.</string>
+
+    <!-- ================= Pertemuan 14: Camera & QR Code ================= -->
+    <string name="kartu_qr">Kartu QR</string>
+    <string name="judul_kartu_qr">KARTU PEMANEN SIPEKA</string>
+    <string name="info_kartu_qr">Blok %1$s • %2$s</string>
+    <string name="simpan_ke_galeri">Simpan ke Galeri</string>
+    <string name="kartu_tersimpan">Kartu QR %1$s tersimpan di Galeri (Pictures/SIPEKA)</string>
+    <string name="judul_scan_qr">Scan Kartu Pemanen</string>
+    <string name="petunjuk_scan_qr">Arahkan kamera ke QR pada kartu pemanen</string>
+    <string name="arahkan_qr">Mencari QR Code…</string>
+    <string name="qr_terbaca">Terbaca: %1$s ✓</string>
+    <string name="qr_bukan_kartu">QR terbaca, tetapi bukan kartu pemanen SIPEKA:\n%1$s</string>
+    <string name="qr_pemanen_dipilih">Pemanen %1$s dipilih dari kartu QR</string>
+    <string name="scan_kartu_qr">Scan kartu QR pemanen</string>
+    <string name="izin_kamera_ditolak">Izin kamera diperlukan untuk fitur ini</string>
+    <string name="qr_gagal_proses">Gagal memproses gambar kamera: %1$s</string>
+    <string name="scan_dari_galeri">Pilih gambar QR dari galeri</string>
+    <string name="qr_tidak_ada_di_gambar">Tidak ada QR Code pada gambar yang dipilih</string>
+    <string name="kamera_gagal">Kamera gagal dibuka</string>
+    <string name="foto_bukti">Foto bukti timbangan</string>
+    <string name="desk_foto_bukti">Opsional. Foto disimpan di Galeri (Pictures/SIPEKA) dan bisa dilihat lagi dari Riwayat.</string>
+    <string name="ambil_foto">Ambil foto</string>
+    <string name="ambil_ulang_foto">Ambil ulang</string>
+    <string name="aksi_lihat_foto">Lihat foto bukti timbangan</string>
+    <string name="judul_foto_bukti">Foto bukti %1$s • %2$s</string>
+    <string name="foto_tidak_ditemukan">Foto bukti tidak ditemukan di galeri perangkat ini</string>
 </resources>

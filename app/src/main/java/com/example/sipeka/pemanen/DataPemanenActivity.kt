@@ -6,6 +6,7 @@ import android.widget.SimpleAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.drawToBitmap
 import androidx.lifecycle.lifecycleScope
 import com.example.sipeka.R
 import com.example.sipeka.TampilanHelper
@@ -17,6 +18,9 @@ import com.example.sipeka.data.api.PesanError
 import com.example.sipeka.data.model.PemanenModel
 import com.example.sipeka.databinding.ActivityDataPemanenBinding
 import com.example.sipeka.databinding.DialogFormPemanenBinding
+import com.example.sipeka.databinding.DialogKartuQrBinding
+import com.example.sipeka.kamera.Galeri
+import com.example.sipeka.qr.KodeQr
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
@@ -27,6 +31,7 @@ import kotlinx.coroutines.launch
  *   READ   : daftar pemanen (ListView + SimpleAdapter)
  *   UPDATE : ketuk pemanen → Ubah
  *   DELETE : ketuk pemanen → Hapus
+ * Pertemuan 14 – Generate QR Code (ZXing): ketuk pemanen → Kartu QR, bisa disimpan ke Galeri
  *
  * Sumber: https://developer.android.com/reference/android/widget/SimpleAdapter,
  *         modul Pertemuan 12 (Supabase REST API & Retrofit)
@@ -130,7 +135,32 @@ class DataPemanenActivity : AppCompatActivity() {
             )
             .setPositiveButton(R.string.ubah) { _, _ -> tampilkanForm(pemanen) }   // UPDATE
             .setNegativeButton(R.string.hapus) { _, _ -> konfirmasiHapus(pemanen) } // DELETE
-            .setNeutralButton(R.string.tutup, null)
+            .setNeutralButton(R.string.kartu_qr) { _, _ -> tampilkanKartuQr(pemanen) } // Pertemuan 14
+            .show()
+    }
+
+    // ================= Pertemuan 14: GENERATE QR CODE =================
+
+    /** Kartu QR berisi SIPEKA-PMN:<id> → di-scan saat Input Panen */
+    private fun tampilkanKartuQr(pemanen: PemanenModel) {
+        val kartu = DialogKartuQrBinding.inflate(layoutInflater)
+        val isiQr = KodeQr.isiKartuPemanen(pemanen.id)
+
+        kartu.tvNamaKartu.text = pemanen.nama
+        kartu.tvInfoKartu.text = getString(R.string.info_kartu_qr, pemanen.blokUtama ?: "-", pemanen.noHp ?: "-")
+        kartu.ivQrCode.setImageBitmap(KodeQr.buat(isiQr))        // ZXing: teks → bitmap QR
+        kartu.tvKodeKartu.text = isiQr
+
+        MaterialAlertDialogBuilder(this)
+            .setView(kartu.root)
+            .setPositiveButton(R.string.simpan_ke_galeri) { _, _ ->
+                // seluruh kartu (bukan hanya QR) dijadikan gambar lalu disimpan ke Pictures/SIPEKA
+                val gambar = kartu.kartu.drawToBitmap()
+                runCatching { Galeri.simpanBitmap(this, gambar, "kartu_qr_${pemanen.id}_${pemanen.nama.replace(' ', '_')}") }
+                    .onSuccess { Toast.makeText(this, getString(R.string.kartu_tersimpan, pemanen.nama), Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
+            }
+            .setNegativeButton(R.string.tutup, null)
             .show()
     }
 
