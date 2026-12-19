@@ -13,7 +13,8 @@ data class DataPanen(
     val janjangMentah: Int,     // jumlah janjang buah mentah (kena denda)
     val premi: HasilPremi,
     var status: String = STATUS_MENUNGGU,
-    var tandaTangan: String? = null   // path file PNG tanda tangan pemanen (diisi saat validasi)
+    var tandaTangan: String? = null,  // path file PNG tanda tangan pemanen (diisi saat validasi)
+    val fotoBukti: String? = null     // Pertemuan 14: Uri foto bukti timbangan dari kamera
 ) {
     companion object {
         const val STATUS_MENUNGGU = "Menunggu validasi"

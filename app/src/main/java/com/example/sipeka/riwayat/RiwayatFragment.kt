@@ -106,6 +106,7 @@ class RiwayatFragment : Fragment() {
         val bisaDiubah = data.status == DataPanen.STATUS_MENUNGGU
         val pilihan = listOfNotNull(
             getString(R.string.aksi_buat_slip),
+            if (data.fotoBukti != null) getString(R.string.aksi_lihat_foto) else null,   // Pertemuan 14
             if (bisaDiubah) getString(R.string.aksi_ubah_panen) else null,
             getString(R.string.aksi_hapus_panen)
         )
@@ -114,11 +115,32 @@ class RiwayatFragment : Fragment() {
             .setItems(pilihan.toTypedArray()) { _, i ->
                 when (pilihan[i]) {
                     getString(R.string.aksi_buat_slip) -> buatSlip(data)
+                    getString(R.string.aksi_lihat_foto) -> lihatFotoBukti(data)
                     getString(R.string.aksi_ubah_panen) -> (requireActivity() as BaseActivity).bukaEditPanen(data.id)
                     else -> konfirmasiHapus(data)
                 }
             }
             .setNegativeButton(R.string.tutup, null)
+            .show()
+    }
+
+    /** Pertemuan 14: tampilkan foto bukti timbangan yang diambil dengan kamera saat Input Panen */
+    private fun lihatFotoBukti(data: DataPanen) {
+        val gambar = android.widget.ImageView(requireContext()).apply {
+            adjustViewBounds = true
+            setPadding(24, 24, 24, 0)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        }
+        val berhasil = runCatching { gambar.setImageURI(android.net.Uri.parse(data.fotoBukti)) }.isSuccess &&
+            gambar.drawable != null
+        if (!berhasil) {
+            Toast.makeText(requireContext(), R.string.foto_tidak_ditemukan, Toast.LENGTH_LONG).show()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.judul_foto_bukti, data.pemanen, data.tanggal))
+            .setView(gambar)
+            .setPositiveButton(R.string.tutup, null)
             .show()
     }
 

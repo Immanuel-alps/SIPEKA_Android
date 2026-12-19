@@ -19,6 +19,7 @@ data class PanenModel(
     @SerializedName("premi_total") val premiTotal: Long,
     val status: String,
     @SerializedName("ttd_path") val ttdPath: String?,
+    @SerializedName("foto_path") val fotoPath: String?,   // Pertemuan 14: foto bukti timbangan (Uri galeri)
     val pemanen: PemanenRingkas?
 )
 
@@ -36,7 +37,8 @@ data class PanenInput(
     @SerializedName("premi_dasar") val premiDasar: Long,
     @SerializedName("bonus_mutu") val bonusMutu: Long,
     val denda: Long,
-    @SerializedName("premi_total") val premiTotal: Long
+    @SerializedName("premi_total") val premiTotal: Long,
+    @SerializedName("foto_path") val fotoPath: String?    // Pertemuan 14 (null = tidak dikirim)
 )
 
 /** Body JSON saat validasi pembayaran (PATCH status) */

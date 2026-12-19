@@ -1,7 +1,17 @@
 package com.example.sipeka.panen
 
+import android.Manifest
+import android.app.Activity
 import android.app.DatePickerDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.example.sipeka.kamera.Galeri
+import com.example.sipeka.qr.ScanQrActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.sipeka.data.RepositoriPemanen
 import com.example.sipeka.data.api.PesanError
@@ -30,6 +40,9 @@ import java.util.Locale
  * Pertemuan 13: data disimpan ke tabel sipeka.panen (Supabase)
  *   - mode Tambah (CREATE) : dibuka dari tab Panen
  *   - mode Ubah   (UPDATE) : dibuka dari Riwayat (argumen id panen)
+ * Pertemuan 14:
+ *   - Scan QR kartu pemanen (ScanQrActivity: CameraX + ML Kit) → pemanen & blok terisi otomatis
+ *   - Camera Capture: foto bukti timbangan disimpan ke Galeri, Uri-nya ikut disimpan ke kolom foto_path
  */
 class PanenFragment : Fragment() {
 
@@ -44,6 +57,49 @@ class PanenFragment : Fragment() {
     private val lokal = Locale.forLanguageTag("id-ID")
     private val formatTanggal = SimpleDateFormat("dd MMM yyyy", lokal)
     private val kalender = Calendar.getInstance()
+
+    // ================= Pertemuan 14: launcher kamera & scan =================
+
+    /** Uri foto bukti saat ini (null = belum ada foto) */
+    private var fotoUri: Uri? = null
+    /** Uri yang sedang diisi kamera; baru dipakai kalau hasilnya RESULT_OK */
+    private var fotoBaruUri: Uri? = null
+    /** aksi yang menunggu izin kamera: ambil foto atau scan QR */
+    private var aksiSetelahIzin: (() -> Unit)? = null
+
+    private val cameraLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = fotoBaruUri ?: return@registerForActivityResult
+            fotoBaruUri = null
+            if (result.resultCode == Activity.RESULT_OK) {
+                fotoUri = uri
+                tampilkanFoto()
+            } else {
+                Galeri.hapus(requireContext(), uri)   // kamera dibatalkan → buang file kosong
+            }
+        }
+
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { diizinkan ->
+            if (diizinkan) {
+                aksiSetelahIzin?.invoke()
+            } else {
+                Toast.makeText(context, R.string.izin_kamera_ditolak, Toast.LENGTH_SHORT).show()
+            }
+            aksiSetelahIzin = null
+        }
+
+    /** Hasil dari ScanQrActivity: id pemanen yang terbaca dari kartu QR */
+    private val scanLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val id = result.data?.getIntExtra(ScanQrActivity.EXTRA_ID_PEMANEN, -1) ?: -1
+            if (result.resultCode != Activity.RESULT_OK || id <= 0) return@registerForActivityResult
+            val pemanen = RepositoriPemanen.semua().find { it.id == id } ?: return@registerForActivityResult
+            binding.tilPemanen.error = null
+            binding.actPemanen.setText(pemanen.nama, false)
+            pemanen.blokUtama?.takeIf { it in RepositoriPanen.daftarBlok }?.let { binding.actBlok.setText(it, false) }
+            Toast.makeText(requireContext(), getString(R.string.qr_pemanen_dipilih, pemanen.nama), Toast.LENGTH_SHORT).show()
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -72,6 +128,16 @@ class PanenFragment : Fragment() {
         binding.toggleLahan.addOnButtonCheckedListener { _, _, _ -> hitungPremi() }
 
         binding.btnSimpan.setOnClickListener { simpanPanen() }
+
+        // Pertemuan 14
+        binding.btnScanQr.setOnClickListener {
+            denganIzinKamera { scanLauncher.launch(Intent(requireContext(), ScanQrActivity::class.java)) }
+        }
+        binding.btnAmbilFoto.setOnClickListener { denganIzinKamera { openCamera() } }
+        binding.btnHapusFoto.setOnClickListener {
+            fotoUri = null
+            tampilkanFoto()
+        }
 
         hitungPremi()
     }
@@ -102,6 +168,8 @@ class PanenFragment : Fragment() {
         binding.toggleLahan.check(if (data.lahanSulit) R.id.btnSulit else R.id.btnDatar)
         binding.etMentah.setText(data.janjangMentah.toString())
         binding.btnSimpan.text = getString(R.string.simpan_perubahan)
+        fotoUri = data.fotoBukti?.let(Uri::parse)
+        tampilkanFoto()
         runCatching { kalender.time = formatTanggal.parse(data.tanggal)!! }
         hitungPremi()
     }
@@ -177,7 +245,8 @@ class PanenFragment : Fragment() {
                 val id = idEdit
                 if (id == null) {
                     val data = RepositoriPanen.tambah(                                   // POST /panen
-                        pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah()
+                        pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah(),
+                        fotoUri?.toString()
                     )
                     Toast.makeText(
                         requireContext(),
@@ -188,7 +257,8 @@ class PanenFragment : Fragment() {
                     (requireActivity() as BaseActivity).pindahTab(R.id.menu_validasi)
                 } else {
                     val data = RepositoriPanen.ubah(                                     // PATCH /panen?id=eq.<id>
-                        id, pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah()
+                        id, pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah(),
+                        fotoUri?.toString() ?: ""
                     )
                     Toast.makeText(requireContext(), getString(R.string.panen_diubah, data.pemanen), Toast.LENGTH_LONG).show()
                     // setelah diubah → kembali ke Riwayat
@@ -204,6 +274,38 @@ class PanenFragment : Fragment() {
                 _binding?.btnSimpan?.isEnabled = true
             }
         }
+    }
+
+    // ================= Pertemuan 14: Camera Capture =================
+
+    private fun hasCameraPermission(): Boolean =
+        ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Jalankan aksi kalau izin kamera sudah ada; kalau belum, minta izin dulu */
+    private fun denganIzinKamera(aksi: () -> Unit) {
+        if (hasCameraPermission()) {
+            aksi()
+        } else {
+            aksiSetelahIzin = aksi
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    /** Buka aplikasi kamera; hasil foto langsung ditulis ke Uri galeri (Pictures/SIPEKA) */
+    private fun openCamera() {
+        val uri = Galeri.buatUriFoto(requireContext())
+        fotoBaruUri = uri
+        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
+        cameraLauncher.launch(intent)
+    }
+
+    private fun tampilkanFoto() {
+        val ada = fotoUri != null
+        binding.ivFotoBukti.visibility = if (ada) View.VISIBLE else View.GONE
+        binding.btnHapusFoto.visibility = if (ada) View.VISIBLE else View.GONE
+        binding.btnAmbilFoto.text = getString(if (ada) R.string.ambil_ulang_foto else R.string.ambil_foto)
+        if (ada) binding.ivFotoBukti.setImageURI(fotoUri) else binding.ivFotoBukti.setImageDrawable(null)
     }
 
     override fun onDestroyView() {

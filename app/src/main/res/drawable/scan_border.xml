@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pertemuan 14 – bingkai area scan QR (warna emas premi SIPEKA) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <stroke
+        android:width="3dp"
+        android:color="@color/emas_premi" />
+    <solid android:color="#00000000" />
+    <corners android:radius="16dp" />
+</shape>

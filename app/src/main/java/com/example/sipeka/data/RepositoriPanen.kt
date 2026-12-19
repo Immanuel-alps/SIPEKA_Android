@@ -42,9 +42,9 @@ object RepositoriPanen {
 
     suspend fun tambah(
         pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
-        lahanSulit: Boolean, janjangMentah: Int
+        lahanSulit: Boolean, janjangMentah: Int, fotoBukti: String? = null
     ): DataPanen {
-        val input = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah)
+        val input = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah, fotoBukti)
         val baru = SupabaseClient.panenApi.tambah(input).first().keDataPanen()
         muat()
         return baru
@@ -54,9 +54,9 @@ object RepositoriPanen {
 
     suspend fun ubah(
         id: Int, pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
-        lahanSulit: Boolean, janjangMentah: Int
+        lahanSulit: Boolean, janjangMentah: Int, fotoBukti: String? = null
     ): DataPanen {
-        val input = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah)
+        val input = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah, fotoBukti)
         val hasil = SupabaseClient.panenApi.ubah(SupabaseClient.eq(id), input).first().keDataPanen()
         muat()
         return hasil
@@ -82,12 +82,12 @@ object RepositoriPanen {
     /** Premi dihitung di aplikasi (KalkulatorPremi) lalu ikut disimpan ke tabel */
     private fun buatInput(
         pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
-        lahanSulit: Boolean, janjangMentah: Int
+        lahanSulit: Boolean, janjangMentah: Int, fotoBukti: String?
     ): PanenInput {
         val premi = KalkulatorPremi.hitung(beratKg, lahanSulit, grade, janjangMentah)
         return PanenInput(
             pemanenId, Format.tanggalKeServer(tanggal), blok, beratKg, grade, lahanSulit, janjangMentah,
-            premi.premiDasar, premi.bonusMutu, premi.denda, premi.total
+            premi.premiDasar, premi.bonusMutu, premi.denda, premi.total, fotoBukti
         )
     }
 
@@ -103,7 +103,8 @@ object RepositoriPanen {
         janjangMentah = janjangMentah,
         premi = KalkulatorPremi.hitung(beratKg, lahanSulit, grade, janjangMentah),
         status = status,
-        tandaTangan = ttdPath
+        tandaTangan = ttdPath,
+        fotoBukti = fotoPath?.takeIf { it.isNotBlank() }
     )
 
     private fun waktuSekarangIso(): String =
