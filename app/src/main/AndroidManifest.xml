@@ -5,6 +5,14 @@
     <!-- dibutuhkan WebActivity untuk membuka halaman web -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Pertemuan 14: kamera untuk foto bukti timbangan & scan QR kartu pemanen.
+         required="false" agar aplikasi tetap bisa dipasang di perangkat tanpa kamera.
+         WRITE_EXTERNAL_STORAGE dari modul tidak dipakai karena minSdk 29 (foto disimpan lewat MediaStore). -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -61,6 +69,11 @@
         <!-- Pertemuan 11 – halaman Data Pemanen (SimpleAdapter) -->
         <activity
             android:name=".pemanen.DataPemanenActivity"
+            android:exported="false" />
+
+        <!-- Pertemuan 14 – Scan QR kartu pemanen (CameraX + ML Kit) -->
+        <activity
+            android:name=".qr.ScanQrActivity"
             android:exported="false" />
 
         <!-- Pertemuan 9 – Fitur 3: berbagi file PDF slip premi ke aplikasi lain -->

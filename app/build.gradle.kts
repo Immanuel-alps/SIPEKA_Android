@@ -61,6 +61,11 @@ dependencies {
     implementation(libs.retrofit)                     // Pertemuan 13: REST API Supabase
     implementation(libs.retrofit.converter.gson)      // Pertemuan 13: JSON <-> data class
     implementation(libs.kotlinx.coroutines.android)   // Pertemuan 13: suspend function
+    implementation(libs.zxing.core)                   // Pertemuan 14: generate QR kartu pemanen
+    implementation(libs.androidx.camera.camera2)      // Pertemuan 14: CameraX untuk scan QR
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.barcode.scanning)       // Pertemuan 14: ML Kit baca QR (offline)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
