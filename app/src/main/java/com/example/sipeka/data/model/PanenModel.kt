@@ -20,6 +20,9 @@ data class PanenModel(
     val status: String,
     @SerializedName("ttd_path") val ttdPath: String?,
     @SerializedName("foto_path") val fotoPath: String?,   // Pertemuan 14: foto bukti timbangan (Uri galeri)
+    @SerializedName("dibayar_at") val dibayarAt: String?,
+    @SerializedName("metode_bayar") val metodeBayar: String?,             // Halaman Unggah Bukti: Tunai / Transfer
+    @SerializedName("bukti_transfer_path") val buktiTransferPath: String?, // Uri foto bukti transfer
     val pemanen: PemanenRingkas?
 )
 
@@ -45,5 +48,7 @@ data class PanenInput(
 data class ValidasiInput(
     val status: String,
     @SerializedName("ttd_path") val ttdPath: String?,
-    @SerializedName("dibayar_at") val dibayarAt: String
+    @SerializedName("dibayar_at") val dibayarAt: String,
+    @SerializedName("metode_bayar") val metodeBayar: String? = null,
+    @SerializedName("bukti_transfer_path") val buktiTransferPath: String? = null
 )

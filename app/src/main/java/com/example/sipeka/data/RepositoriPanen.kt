@@ -62,12 +62,28 @@ object RepositoriPanen {
         return hasil
     }
 
-    /** Tandai dibayar + simpan path tanda tangan digital pemanen (fitur tambahan Pertemuan 11) */
-    suspend fun validasi(id: Int, pathTandaTangan: String?) {
-        val body = ValidasiInput(DataPanen.STATUS_DIBAYAR, pathTandaTangan, waktuSekarangIso())
+    /**
+     * Tandai dibayar + simpan path tanda tangan digital pemanen (fitur tambahan Pertemuan 11).
+     * Halaman Unggah Bukti: ikut menyimpan metode bayar & foto bukti transfer.
+     */
+    suspend fun validasi(
+        id: Int, pathTandaTangan: String?,
+        metodeBayar: String = DataPanen.METODE_TUNAI, buktiTransfer: String? = null
+    ) {
+        val body = ValidasiInput(DataPanen.STATUS_DIBAYAR, pathTandaTangan, waktuSekarangIso(), metodeBayar, buktiTransfer)
         SupabaseClient.panenApi.validasi(SupabaseClient.eq(id), body)
         muat()
     }
+
+    /** Halaman Antrian Offline: kirim satu data antrian (sudah berbentuk PanenInput) */
+    suspend fun kirimInput(input: PanenInput): DataPanen =
+        SupabaseClient.panenApi.tambah(input).first().keDataPanen()
+
+    /** Halaman Tinjau & Simpan: data yang belum terkirim diubah ke PanenInput untuk antrian offline */
+    fun inputUntukAntrian(
+        pemanenId: Int, blok: String, tanggal: String, beratKg: Int, grade: String,
+        lahanSulit: Boolean, janjangMentah: Int, fotoBukti: String?
+    ): PanenInput = buatInput(pemanenId, blok, tanggal, beratKg, grade, lahanSulit, janjangMentah, fotoBukti)
 
     // ================= DELETE =================
 
@@ -104,7 +120,10 @@ object RepositoriPanen {
         premi = KalkulatorPremi.hitung(beratKg, lahanSulit, grade, janjangMentah),
         status = status,
         tandaTangan = ttdPath,
-        fotoBukti = fotoPath?.takeIf { it.isNotBlank() }
+        fotoBukti = fotoPath?.takeIf { it.isNotBlank() },
+        dibayarAt = dibayarAt?.let { Format.waktuDariServer(it) },
+        metodeBayar = metodeBayar,
+        buktiTransfer = buktiTransferPath?.takeIf { it.isNotBlank() }
     )
 
     private fun waktuSekarangIso(): String =

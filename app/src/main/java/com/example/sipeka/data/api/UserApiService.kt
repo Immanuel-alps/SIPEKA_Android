@@ -1,10 +1,12 @@
 package com.example.sipeka.data.api
 
+import com.example.sipeka.data.model.SandiBaru
 import com.example.sipeka.data.model.UserInput
 import com.example.sipeka.data.model.UserModel
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Headers
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Query
 
@@ -30,4 +32,17 @@ interface UserApiService {
         @Query("password_hash") passwordHash: String,
         @Query("select") select: String = "id,nama,email,username,created_at"
     ): List<UserModel>
+
+    /** Lupa kata sandi: akun dicari dari username + email yang didaftarkan */
+    @GET("users")
+    suspend fun cariAkun(
+        @Query("username") username: String,
+        @Query("email") email: String,
+        @Query("select") select: String = "id,nama,email,username,created_at"
+    ): List<UserModel>
+
+    /** Lupa kata sandi: ganti password_hash milik akun (PATCH /users?id=eq.<id>) */
+    @Headers("Prefer: return=minimal")
+    @PATCH("users")
+    suspend fun ubahSandi(@Query("id") id: String, @Body body: SandiBaru): retrofit2.Response<Unit>
 }

@@ -1,7 +1,9 @@
 package com.example.sipeka.data
 
 import com.example.sipeka.data.api.SupabaseClient
+import com.example.sipeka.data.model.SandiBaru
 import com.example.sipeka.data.model.UserInput
+import retrofit2.HttpException
 import com.example.sipeka.data.model.UserModel
 import java.security.MessageDigest
 
@@ -28,4 +30,18 @@ object RepositoriUser {
         SupabaseClient.userApi
             .login(SupabaseClient.eq(username), SupabaseClient.eq(hash(password)))
             .firstOrNull()
+
+    // ================= Halaman Lupa Kata Sandi =================
+
+    /** Cocokkan username + email → akun, atau null kalau tidak ada yang cocok */
+    suspend fun cariAkun(username: String, email: String): UserModel? =
+        SupabaseClient.userApi
+            .cariAkun(SupabaseClient.eq(username), SupabaseClient.eq(email))
+            .firstOrNull()
+
+    /** Simpan kata sandi baru (di-hash SHA-256 seperti saat Register) */
+    suspend fun ubahSandi(idUser: Int, sandiBaru: String) {
+        val respon = SupabaseClient.userApi.ubahSandi(SupabaseClient.eq(idUser), SandiBaru(hash(sandiBaru)))
+        if (!respon.isSuccessful) throw HttpException(respon)
+    }
 }

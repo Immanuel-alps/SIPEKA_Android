@@ -217,7 +217,7 @@
     <string name="desk_grafik">Dalam ribu rupiah • hijau = sudah dibayar, jingga = menunggu validasi</string>
 
     <!-- ===== Pertemuan 9: Fitur 3 – Slip Premi PDF ===== -->
-    <string name="info_slip">Ketuk data untuk membuat slip premi (PDF), mengubah, atau menghapus data panen</string>
+    <string name="info_slip">Ketuk data untuk melihat detail transaksi: slip premi (PDF), bukti bayar, ubah, atau hapus</string>
     <string name="slip_belum_dibayar">Slip hanya bisa dibuat untuk data yang sudah dibayar</string>
     <string name="slip_siap_judul">Slip premi siap</string>
     <string name="slip_siap_pesan">%1$s berhasil dibuat. Mau dibuka atau dibagikan ke pemanen?</string>
@@ -315,4 +315,116 @@
     <string name="aksi_lihat_foto">Lihat foto bukti timbangan</string>
     <string name="judul_foto_bukti">Foto bukti %1$s • %2$s</string>
     <string name="foto_tidak_ditemukan">Foto bukti tidak ditemukan di galeri perangkat ini</string>
+
+    <!-- ================= Halaman tambahan (melengkapi Grand Design: 23 halaman) ================= -->
+    <!-- umum -->
+    <string name="label_tanggal_panen">Tanggal panen</string>
+    <string name="label_blok">Blok</string>
+    <string name="label_mutu">Mutu buah</string>
+    <string name="label_mentah">Janjang mentah</string>
+    <string name="denda_buah_mentah">Denda buah mentah</string>
+    <string name="total_premi_label">Total premi</string>
+    <string name="tanpa_foto_bukti">Tidak ada foto bukti timbangan untuk data ini.</string>
+    <string name="janjang_n">%1$d janjang</string>
+    <string name="grade_n">Grade %1$s</string>
+    <string name="blok_tanggal">Blok %1$s • %2$s</string>
+    <string name="data_tidak_ditemukan">Data tidak ditemukan, mungkin sudah dihapus.</string>
+
+    <!-- 1. Lupa Kata Sandi -->
+    <string name="judul_lupa_sandi">Lupa Kata Sandi</string>
+    <string name="tombol_lupa_sandi">Lupa kata sandi?</string>
+    <string name="lupa_langkah1">Langkah 1 – Verifikasi akun</string>
+    <string name="lupa_langkah1_desc">Masukkan username dan email yang dipakai saat registrasi.</string>
+    <string name="lupa_periksa">Periksa akun</string>
+    <string name="lupa_langkah2">Langkah 2 – Kata sandi baru</string>
+    <string name="lupa_akun_ditemukan">Akun ditemukan: %1$s (%2$s). Buat kata sandi baru minimal 6 karakter.</string>
+    <string name="lupa_tidak_cocok">Username dan email tidak cocok dengan akun mana pun.</string>
+    <string name="hint_sandi_baru">Kata sandi baru</string>
+    <string name="hint_konfirmasi_sandi">Ulangi kata sandi baru</string>
+    <string name="lupa_simpan">Simpan kata sandi</string>
+    <string name="lupa_sandi_pendek">Kata sandi minimal 6 karakter</string>
+    <string name="lupa_sandi_beda">Kata sandi tidak sama</string>
+    <string name="lupa_berhasil">Kata sandi berhasil diganti. Silakan login dengan kata sandi baru.</string>
+    <string name="lupa_catatan_demo">Akun demo (username = password) tidak tersimpan di server, jadi tidak perlu diganti.</string>
+
+    <!-- 2. Notifikasi -->
+    <string name="judul_notifikasi">Notifikasi</string>
+    <string name="notif_ringkas">%1$d pemberitahuan • %2$d perlu tindakan</string>
+    <string name="notif_kosong">Belum ada pemberitahuan</string>
+    <string name="notif_menunggu_judul">Menunggu validasi: %1$s</string>
+    <string name="notif_menunggu_isi">%1$s • premi %2$s belum dibayar</string>
+    <string name="notif_dibayar_judul">Premi %1$s sudah dibayar</string>
+    <string name="notif_dibayar_isi">%1$s • %2$s</string>
+    <string name="notif_antrian_judul">%1$d data panen belum terkirim</string>
+    <string name="notif_antrian_isi">Tersimpan di HP (offline). Ketuk untuk menyinkronkan.</string>
+    <string name="notif_panen_tgl">Panen %1$s</string>
+    <string name="notif_waktu_bayar">Dibayar %1$s</string>
+    <string name="notif_sekarang">Perlu tindakan</string>
+
+    <!-- 3. Tinjau & Simpan -->
+    <string name="judul_tinjau">Tinjau &amp; Simpan</string>
+    <string name="tinjau_subjudul_baru">Data baru • belum disimpan</string>
+    <string name="tinjau_subjudul_ubah">Perubahan data • belum disimpan</string>
+    <string name="tinjau_status">Draf</string>
+    <string name="tinjau_simpan_server">Simpan ke server</string>
+    <string name="tinjau_simpan_offline">Simpan ke antrian offline</string>
+    <string name="tinjau_tombol_lanjut">Tinjau sebelum simpan</string>
+    <string name="tinjau_offline_tanya">Tidak dapat terhubung ke server. Simpan data ini ke antrian offline dan kirim nanti?</string>
+    <string name="tinjau_tersimpan_offline">Data %1$s disimpan di antrian offline</string>
+
+    <!-- 4. Antrian Offline -->
+    <string name="judul_antrian">Antrian Sinkron Offline</string>
+    <string name="antrian_info">%1$d data menunggu dikirim ke server • total premi %2$s</string>
+    <string name="antrian_kosong">Semua data sudah tersinkron ke server</string>
+    <string name="antrian_sinkron">Sinkronkan sekarang</string>
+    <string name="antrian_detail">%1$s • %2$s • disimpan %3$s</string>
+    <string name="antrian_hasil">%1$d data berhasil dikirim ke server</string>
+    <string name="antrian_sebagian_gagal">%1$d data terkirim, sisanya gagal: %2$s</string>
+    <string name="antrian_hapus_tanya">Hapus data %1$s dari antrian? Data ini belum pernah terkirim ke server.</string>
+    <string name="menu_antrian">Antrian sinkron offline</string>
+    <string name="menu_antrian_desc">%1$d data belum terkirim ke server</string>
+
+    <!-- 5. Detail Validasi -->
+    <string name="judul_detail_validasi">Detail Validasi</string>
+    <string name="dv_langkah_judul">Langkah berikutnya</string>
+    <string name="dv_langkah_isi">Pilih metode bayar (tunai / transfer), unggah bukti transfer bila ada, lalu minta pemanen tanda tangan di layar.</string>
+    <string name="dv_lanjut">Lanjut ke pembayaran</string>
+    <string name="status_menunggu_pendek">Menunggu</string>
+
+    <!-- 6. Unggah Bukti Transfer -->
+    <string name="judul_unggah_bukti">Bukti Pembayaran</string>
+    <string name="ub_metode">Metode pembayaran</string>
+    <string name="ub_metode_desc">Pilih cara premi diberikan kepada pemanen.</string>
+    <string name="metode_tunai">Tunai</string>
+    <string name="metode_transfer">Transfer</string>
+    <string name="ub_bukti">Bukti transfer</string>
+    <string name="ub_bukti_desc">Wajib untuk metode Transfer: foto struk / tangkapan layar m-banking.</string>
+    <string name="ub_dari_galeri">Galeri</string>
+    <string name="ub_dari_kamera">Kamera</string>
+    <string name="ub_ttd">Tanda tangan pemanen</string>
+    <string name="ub_ttd_desc">Pembayaran baru sah setelah pemanen tanda tangan di layar HP (SKPL F04).</string>
+    <string name="ub_lanjut_ttd">Tanda tangan &amp; validasi</string>
+    <string name="ub_bukti_wajib">Unggah bukti transfer terlebih dahulu</string>
+    <string name="ttd_info_metode">%1$s menerima premi %2$s secara %3$s. Minta pemanen tanda tangan di kotak di bawah sebagai bukti pembayaran.</string>
+
+    <!-- 7. Validasi Berhasil / Gagal -->
+    <string name="judul_hasil_validasi">Hasil Validasi</string>
+    <string name="vh_berhasil_judul">Validasi Berhasil</string>
+    <string name="vh_berhasil_pesan">Premi %1$s sudah ditandai dibayar dan tersimpan di server.</string>
+    <string name="vh_gagal_judul">Validasi Gagal</string>
+    <string name="vh_gagal_pesan">Pembayaran belum tersimpan. %1$s</string>
+    <string name="vh_ringkasan">Ringkasan pembayaran</string>
+    <string name="vh_metode">Metode bayar</string>
+    <string name="vh_waktu">Waktu validasi</string>
+    <string name="vh_buat_slip">Buat slip premi (PDF)</string>
+    <string name="vh_kembali_validasi">Kembali ke Validasi</string>
+    <string name="vh_coba_lagi">Coba lagi</string>
+
+    <!-- 8. Detail Transaksi -->
+    <string name="judul_detail_transaksi">Detail Transaksi</string>
+    <string name="dt_pembayaran">Pembayaran</string>
+    <string name="dt_ttd">Tanda tangan pemanen</string>
+    <string name="dt_bukti_transfer">Bukti transfer</string>
+    <string name="dt_tanpa_bukti_transfer">Tidak ada bukti transfer (dibayar tunai / belum dibayar).</string>
+    <string name="dt_belum">-</string>
 </resources>

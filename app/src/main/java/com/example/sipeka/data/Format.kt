@@ -3,6 +3,7 @@ package com.example.sipeka.data
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 
 object Format {
     private val lokal = Locale.forLanguageTag("id-ID")
@@ -32,4 +33,10 @@ object Format {
     /** "2026-09-30" → "30 Sep 2026" */
     fun tanggalDariServer(server: String): String =
         runCatching { formatTampil.format(formatServer.parse(server.take(10))!!) }.getOrDefault(server)
+
+    /** "2026-12-10T09:13:10+00:00" (timestamptz, UTC) → "10 Des 2026 • 16:13" (waktu HP) */
+    fun waktuDariServer(server: String): String = runCatching {
+        val utc = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        SimpleDateFormat("dd MMM yyyy • HH:mm", lokal).format(utc.parse(server.take(19))!!)
+    }.getOrDefault(server)
 }

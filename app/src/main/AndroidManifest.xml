@@ -71,6 +71,32 @@
             android:name=".pemanen.DataPemanenActivity"
             android:exported="false" />
 
+        <!-- Halaman tambahan melengkapi Grand Design (total 23 halaman) -->
+        <activity
+            android:name=".LupaSandiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".notifikasi.NotifikasiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".panen.TinjauPanenActivity"
+            android:exported="false" />
+        <activity
+            android:name=".panen.AntrianOfflineActivity"
+            android:exported="false" />
+        <activity
+            android:name=".validasi.DetailValidasiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".validasi.UnggahBuktiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".validasi.ValidasiHasilActivity"
+            android:exported="false" />
+        <activity
+            android:name=".riwayat.DetailTransaksiActivity"
+            android:exported="false" />
+
         <!-- Pertemuan 14 – Scan QR kartu pemanen (CameraX + ML Kit) -->
         <activity
             android:name=".qr.ScanQrActivity"

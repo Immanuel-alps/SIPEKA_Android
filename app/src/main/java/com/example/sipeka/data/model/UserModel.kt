@@ -21,3 +21,6 @@ data class UserInput(
     val username: String,
     @SerializedName("password_hash") val passwordHash: String
 )
+
+/** Body JSON saat ganti kata sandi (halaman Lupa Kata Sandi) */
+data class SandiBaru(@SerializedName("password_hash") val passwordHash: String)
