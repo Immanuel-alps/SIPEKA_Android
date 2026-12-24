@@ -427,4 +427,8 @@
     <string name="dt_bukti_transfer">Bukti transfer</string>
     <string name="dt_tanpa_bukti_transfer">Tidak ada bukti transfer (dibayar tunai / belum dibayar).</string>
     <string name="dt_belum">-</string>
+
+    <!-- Bottom Sheet pemanen -->
+    <string name="status_aktif">Aktif</string>
+    <string name="bs_rekap_panen">Rekap panen</string>
 </resources>

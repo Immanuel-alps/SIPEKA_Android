@@ -17,10 +17,12 @@ import com.example.sipeka.data.RepositoriPemanen
 import com.example.sipeka.data.api.PesanError
 import com.example.sipeka.data.model.PemanenModel
 import com.example.sipeka.databinding.ActivityDataPemanenBinding
+import com.example.sipeka.databinding.BottomSheetPemanenBinding
 import com.example.sipeka.databinding.DialogFormPemanenBinding
 import com.example.sipeka.databinding.DialogKartuQrBinding
 import com.example.sipeka.kamera.Galeri
 import com.example.sipeka.qr.KodeQr
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
@@ -29,8 +31,8 @@ import kotlinx.coroutines.launch
  * Pertemuan 13 – CRUD tabel sipeka.pemanen di Supabase:
  *   CREATE : tombol "Tambah pemanen"
  *   READ   : daftar pemanen (ListView + SimpleAdapter)
- *   UPDATE : ketuk pemanen → Ubah
- *   DELETE : ketuk pemanen → Hapus
+ *   UPDATE : ketuk pemanen → Bottom Sheet → Ubah
+ *   DELETE : ketuk pemanen → Bottom Sheet → Hapus
  * Pertemuan 14 – Generate QR Code (ZXing): ketuk pemanen → Kartu QR, bisa disimpan ke Galeri
  *
  * Sumber: https://developer.android.com/reference/android/widget/SimpleAdapter,
@@ -116,27 +118,38 @@ class DataPemanenActivity : AppCompatActivity() {
         }
     }
 
+    // ================= BOTTOM SHEET: rincian + aksi pemanen =================
+    // Sumber: https://developer.android.com/reference/com/google/android/material/bottomsheet/BottomSheetDialog
+
     private fun tampilkanRincian(pemanen: PemanenModel) {
         val panenPemanen = RepositoriPanen.semua().filter { it.pemanenId == pemanen.id }
         val dibayar = panenPemanen.filter { it.status == DataPanen.STATUS_DIBAYAR }.sumOf { it.premi.total }
         val menunggu = panenPemanen.filter { it.status == DataPanen.STATUS_MENUNGGU }.sumOf { it.premi.total }
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle(pemanen.nama)
-            .setIcon(R.drawable.ic_person)
-            .setMessage(
-                getString(
-                    R.string.rincian_pemanen,
-                    panenPemanen.size,
-                    Format.kg(panenPemanen.sumOf { it.beratKg }),
-                    Format.rupiah(dibayar),
-                    Format.rupiah(menunggu)
-                )
-            )
-            .setPositiveButton(R.string.ubah) { _, _ -> tampilkanForm(pemanen) }   // UPDATE
-            .setNegativeButton(R.string.hapus) { _, _ -> konfirmasiHapus(pemanen) } // DELETE
-            .setNeutralButton(R.string.kartu_qr) { _, _ -> tampilkanKartuQr(pemanen) } // Pertemuan 14
-            .show()
+        // 1. Inflate layout bottom_sheet_pemanen.xml lalu isi datanya
+        val sheet = BottomSheetPemanenBinding.inflate(layoutInflater)
+        sheet.tvInisial.text = Format.inisial(pemanen.nama)
+        sheet.tvNama.text = pemanen.nama
+        sheet.tvInfo.text = getString(R.string.info_kartu_qr, pemanen.blokUtama ?: "-", pemanen.noHp ?: "-")
+        sheet.tvStatus.text = getString(if (pemanen.aktif) R.string.status_aktif else R.string.status_nonaktif)
+        sheet.tvStatus.setBackgroundResource(if (pemanen.aktif) R.drawable.bg_pill_hijau else R.drawable.bg_pill_kuning)
+        sheet.tvRincian.text = getString(
+            R.string.rincian_pemanen,
+            panenPemanen.size,
+            Format.kg(panenPemanen.sumOf { it.beratKg }),
+            Format.rupiah(dibayar),
+            Format.rupiah(menunggu)
+        )
+
+        // 2. BottomSheetDialog muncul dari bawah layar
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(sheet.root)
+
+        // 3. Aksi: tutup sheet dulu, lalu jalankan
+        sheet.btnKartuQr.setOnClickListener { dialog.dismiss(); tampilkanKartuQr(pemanen) } // Pertemuan 14
+        sheet.btnUbah.setOnClickListener { dialog.dismiss(); tampilkanForm(pemanen) }       // UPDATE
+        sheet.btnHapus.setOnClickListener { dialog.dismiss(); konfirmasiHapus(pemanen) }    // DELETE
+        dialog.show()
     }
 
     // ================= Pertemuan 14: GENERATE QR CODE =================
