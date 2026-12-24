@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.divider.MaterialDividerItemDecoration
+import com.google.android.material.tabs.TabLayout
 import com.example.sipeka.R
 import com.example.sipeka.data.DataPanen
 import com.example.sipeka.data.Format
@@ -29,7 +30,7 @@ import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
 
-/** Halaman Riwayat: rekap semua premi + filter status */
+/** Halaman Riwayat: rekap semua premi + filter status (Tabbar / TabLayout) */
 class RiwayatFragment : Fragment() {
 
     private var _binding: FragmentRiwayatBinding? = null
@@ -53,10 +54,12 @@ class RiwayatFragment : Fragment() {
             title = getString(R.string.judul_riwayat)
         }
 
-        // chip filter dipilih → tampilkan ulang daftar
-        binding.chipGroupFilter.setOnCheckedStateChangeListener { _, _ ->
-            tampilkanDaftar(dataTerfilter())
-        }
+        // Tabbar (TabLayout): tab dipilih → tampilkan ulang daftar sesuai status
+        binding.tabFilter.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = tampilkanDaftar(dataTerfilter())
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
         aturRecyclerView(RepositoriPanen.semua())
         tampilkanRingkasan()
 
@@ -78,9 +81,9 @@ class RiwayatFragment : Fragment() {
 
     private fun dataTerfilter(): List<DataPanen> {
         val semua = RepositoriPanen.semua()
-        return when (binding.chipGroupFilter.checkedChipId) {
-            R.id.chipDibayar -> semua.filter { it.status == DataPanen.STATUS_DIBAYAR }
-            R.id.chipMenunggu -> semua.filter { it.status == DataPanen.STATUS_MENUNGGU }
+        return when (binding.tabFilter.selectedTabPosition) {
+            TAB_DIBAYAR -> semua.filter { it.status == DataPanen.STATUS_DIBAYAR }
+            TAB_MENUNGGU -> semua.filter { it.status == DataPanen.STATUS_MENUNGGU }
             else -> semua
         }
     }
@@ -220,5 +223,11 @@ class RiwayatFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        // urutan tab di fragment_riwayat.xml: 0 = Semua, 1 = Sudah dibayar, 2 = Menunggu
+        private const val TAB_DIBAYAR = 1
+        private const val TAB_MENUNGGU = 2
     }
 }

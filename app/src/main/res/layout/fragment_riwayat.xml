@@ -161,38 +161,39 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupFilter"
+            <!-- Tabbar (TabLayout): filter status riwayat
+                 Sumber: https://m3.material.io/components/tabs -->
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabFilter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginEnd="16dp"
-                app:checkedChip="@id/chipSemua"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:background="@android:color/transparent"
+                app:tabGravity="fill"
+                app:tabIndicatorColor="@color/maroon_sawit"
+                app:tabIndicatorFullWidth="true"
+                app:tabMode="fixed"
+                app:tabSelectedTextColor="@color/maroon_sawit"
+                app:tabTextAppearance="@style/TextAppearance.SIPEKA.Tab"
+                app:tabTextColor="@color/teks_sekunder">
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipSemua"
-                    style="@style/Widget.Material3.Chip.Filter"
+                <com.google.android.material.tabs.TabItem
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/filter_semua" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipDibayar"
-                    style="@style/Widget.Material3.Chip.Filter"
+                <com.google.android.material.tabs.TabItem
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/sudah_dibayar" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipMenunggu"
-                    style="@style/Widget.Material3.Chip.Filter"
+                <com.google.android.material.tabs.TabItem
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/menunggu" />
-            </com.google.android.material.chip.ChipGroup>
+            </com.google.android.material.tabs.TabLayout>
 
             <!-- Pertemuan 9 – Fitur 3: petunjuk membuat slip PDF -->
             <TextView
