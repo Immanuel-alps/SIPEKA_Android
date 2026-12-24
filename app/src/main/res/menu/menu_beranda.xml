@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menu toolbar Beranda: ikon lonceng membuka halaman Notifikasi -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_notifikasi"
+        android:icon="@drawable/ic_notifications"
+        android:title="@string/judul_notifikasi"
+        app:iconTint="@color/white"
+        app:showAsAction="always" />
+</menu>

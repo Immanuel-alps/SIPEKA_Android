@@ -2,6 +2,8 @@ package com.example.sipeka.lainnya
 
 import android.content.Intent
 import android.os.Bundle
+import com.example.sipeka.data.AntrianOffline
+import com.example.sipeka.panen.AntrianOfflineActivity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -52,6 +54,16 @@ class LainnyaFragment : Fragment() {
             startActivity(intent)
         }
         binding.rowKeluar.setOnClickListener { konfirmasiLogout(session) }
+
+        // Halaman Antrian Sinkron Offline
+        binding.rowAntrian.setOnClickListener {
+            startActivity(Intent(requireContext(), AntrianOfflineActivity::class.java))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        _binding?.tvAntrianDesc?.text = getString(R.string.menu_antrian_desc, AntrianOffline.jumlah(requireContext()))
     }
 
     private fun konfirmasiLogout(session: SessionManager) {

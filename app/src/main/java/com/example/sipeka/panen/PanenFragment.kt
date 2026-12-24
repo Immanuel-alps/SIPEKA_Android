@@ -89,6 +89,17 @@ class PanenFragment : Fragment() {
             aksiSetelahIzin = null
         }
 
+    /** Hasil dari halaman Tinjau & Simpan → pindah ke tab yang sesuai */
+    private val tinjauLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            when (result.data?.getStringExtra(TinjauPanenActivity.EXTRA_TUJUAN)) {
+                TinjauPanenActivity.TUJUAN_VALIDASI -> (requireActivity() as BaseActivity).pindahTab(R.id.menu_validasi)
+                TinjauPanenActivity.TUJUAN_RIWAYAT -> (requireActivity() as BaseActivity).pindahTab(R.id.menu_riwayat)
+                TinjauPanenActivity.TUJUAN_ANTRIAN -> startActivity(Intent(requireContext(), AntrianOfflineActivity::class.java))
+            }
+        }
+
     /** Hasil dari ScanQrActivity: id pemanen yang terbaca dari kartu QR */
     private val scanLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -128,6 +139,7 @@ class PanenFragment : Fragment() {
         binding.toggleLahan.addOnButtonCheckedListener { _, _, _ -> hitungPremi() }
 
         binding.btnSimpan.setOnClickListener { simpanPanen() }
+        if (idEdit == null) binding.btnSimpan.text = getString(R.string.tinjau_tombol_lanjut)
 
         // Pertemuan 14
         binding.btnScanQr.setOnClickListener {
@@ -236,44 +248,14 @@ class PanenFragment : Fragment() {
             return
         }
 
-        // Pertemuan 13: simpan ke tabel panen di Supabase (status awal: Menunggu validasi)
-        binding.btnSimpan.isEnabled = false
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val blok = binding.actBlok.text.toString()
-                val tanggal = binding.etTanggal.text.toString()
-                val id = idEdit
-                if (id == null) {
-                    val data = RepositoriPanen.tambah(                                   // POST /panen
-                        pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah(),
-                        fotoUri?.toString()
-                    )
-                    Toast.makeText(
-                        requireContext(),
-                        getString(R.string.panen_tersimpan, data.pemanen, Format.rupiah(data.premi.total)),
-                        Toast.LENGTH_LONG
-                    ).show()
-                    // setelah tersimpan → buka tab Validasi
-                    (requireActivity() as BaseActivity).pindahTab(R.id.menu_validasi)
-                } else {
-                    val data = RepositoriPanen.ubah(                                     // PATCH /panen?id=eq.<id>
-                        id, pemanenId, blok, tanggal, beratKg(), grade(), lahanSulit(), janjangMentah(),
-                        fotoUri?.toString() ?: ""
-                    )
-                    Toast.makeText(requireContext(), getString(R.string.panen_diubah, data.pemanen), Toast.LENGTH_LONG).show()
-                    // setelah diubah → kembali ke Riwayat
-                    (requireActivity() as BaseActivity).pindahTab(R.id.menu_riwayat)
-                }
-            } catch (e: Exception) {
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.judul_error)
-                    .setMessage(getString(R.string.error_server, PesanError.dari(e)))
-                    .setPositiveButton(R.string.ok, null)
-                    .show()
-            } finally {
-                _binding?.btnSimpan?.isEnabled = true
-            }
-        }
+        // Halaman Tinjau & Simpan: cek ulang dulu, baru dikirim ke Supabase (POST / PATCH) di sana
+        tinjauLauncher.launch(
+            TinjauPanenActivity.intent(
+                requireContext(), idEdit, pemanenId, pemanen,
+                binding.actBlok.text.toString(), binding.etTanggal.text.toString(),
+                beratKg(), grade(), lahanSulit(), janjangMentah(), fotoUri?.toString()
+            )
+        )
     }
 
     // ================= Pertemuan 14: Camera Capture =================

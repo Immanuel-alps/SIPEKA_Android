@@ -41,6 +41,14 @@ class LoginActivity : AppCompatActivity() {
         // Pertemuan 9 – Fitur 1: login sidik jari
         aturLoginSidikJari()
 
+        // Halaman Lupa Kata Sandi (username yang sudah diketik ikut dibawa)
+        binding.btnLupaSandi.setOnClickListener {
+            startActivity(
+                Intent(this, LupaSandiActivity::class.java)
+                    .putExtra(LupaSandiActivity.EXTRA_USERNAME, binding.etUsername.text.toString().trim())
+            )
+        }
+
         // Soal 1: tombol Register With Gmail -> halaman input email
         binding.btnRegisterGmail.setOnClickListener {
             startActivity(Intent(this, EmailGmailActivity::class.java))

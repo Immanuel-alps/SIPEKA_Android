@@ -2,6 +2,12 @@ package com.example.sipeka.beranda
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import androidx.core.view.MenuProvider
+import androidx.lifecycle.Lifecycle
+import com.example.sipeka.notifikasi.NotifikasiActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.sipeka.data.RepositoriPemanen
 import com.example.sipeka.data.api.PesanError
@@ -50,6 +56,20 @@ class BerandaFragment : Fragment() {
         (requireActivity() as AppCompatActivity).supportActionBar?.apply {
             title = getString(R.string.judul_beranda)
         }
+
+        // Halaman Notifikasi: ikon lonceng di toolbar Beranda
+        // (toolbar dipasang sebagai action bar, jadi menu ditambahkan lewat MenuProvider)
+        requireActivity().addMenuProvider(object : MenuProvider {
+            override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                menuInflater.inflate(R.menu.menu_beranda, menu)
+            }
+
+            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                if (menuItem.itemId != R.id.menu_notifikasi) return false
+                startActivity(Intent(requireContext(), NotifikasiActivity::class.java))
+                return true
+            }
+        }, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
         tampilkanHeader()
         tampilkanRingkasan()

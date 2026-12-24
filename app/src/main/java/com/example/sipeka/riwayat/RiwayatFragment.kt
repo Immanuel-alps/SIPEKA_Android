@@ -1,6 +1,5 @@
 package com.example.sipeka.riwayat
 
-import android.content.ActivityNotFoundException
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import com.example.sipeka.BaseActivity
@@ -13,16 +12,15 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.divider.MaterialDividerItemDecoration
 import com.example.sipeka.R
-import com.example.sipeka.SessionManager
 import com.example.sipeka.data.DataPanen
 import com.example.sipeka.data.Format
 import com.example.sipeka.data.RepositoriPanen
 import com.example.sipeka.databinding.FragmentRiwayatBinding
-import com.example.sipeka.slip.SlipPdf
 import com.github.mikephil.charting.components.Legend
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
@@ -30,7 +28,6 @@ import com.github.mikephil.charting.data.BarDataSet
 import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** Halaman Riwayat: rekap semua premi + filter status */
 class RiwayatFragment : Fragment() {
@@ -101,66 +98,22 @@ class RiwayatFragment : Fragment() {
         }
     }
 
-    /** Baris riwayat diketuk → pilih: buat slip, ubah (UPDATE), atau hapus (DELETE) */
-    private fun tampilkanAksi(data: DataPanen) {
-        val bisaDiubah = data.status == DataPanen.STATUS_MENUNGGU
-        val pilihan = listOfNotNull(
-            getString(R.string.aksi_buat_slip),
-            if (data.fotoBukti != null) getString(R.string.aksi_lihat_foto) else null,   // Pertemuan 14
-            if (bisaDiubah) getString(R.string.aksi_ubah_panen) else null,
-            getString(R.string.aksi_hapus_panen)
-        )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.aksi_panen_judul, data.pemanen))
-            .setItems(pilihan.toTypedArray()) { _, i ->
-                when (pilihan[i]) {
-                    getString(R.string.aksi_buat_slip) -> buatSlip(data)
-                    getString(R.string.aksi_lihat_foto) -> lihatFotoBukti(data)
-                    getString(R.string.aksi_ubah_panen) -> (requireActivity() as BaseActivity).bukaEditPanen(data.id)
-                    else -> konfirmasiHapus(data)
-                }
-            }
-            .setNegativeButton(R.string.tutup, null)
-            .show()
+    /** Halaman Detail Transaksi: hasilnya bisa "ubah" (buka tab Panen) atau data berubah/terhapus */
+    private val detailLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+            val idUbah = result.data?.getIntExtra(DetailTransaksiActivity.EXTRA_UBAH_ID, -1) ?: -1
+            if (idUbah > 0) (requireActivity() as BaseActivity).bukaEditPanen(idUbah)
+        }
+
+    /** Baris riwayat diketuk → buka halaman Detail Transaksi */
+    private fun bukaDetail(data: DataPanen) {
+        detailLauncher.launch(DetailTransaksiActivity.intent(requireContext(), data.id))
     }
 
-    /** Pertemuan 14: tampilkan foto bukti timbangan yang diambil dengan kamera saat Input Panen */
-    private fun lihatFotoBukti(data: DataPanen) {
-        val gambar = android.widget.ImageView(requireContext()).apply {
-            adjustViewBounds = true
-            setPadding(24, 24, 24, 0)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        }
-        val berhasil = runCatching { gambar.setImageURI(android.net.Uri.parse(data.fotoBukti)) }.isSuccess &&
-            gambar.drawable != null
-        if (!berhasil) {
-            Toast.makeText(requireContext(), R.string.foto_tidak_ditemukan, Toast.LENGTH_LONG).show()
-            return
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.judul_foto_bukti, data.pemanen, data.tanggal))
-            .setView(gambar)
-            .setPositiveButton(R.string.tutup, null)
-            .show()
-    }
-
-    private fun konfirmasiHapus(data: DataPanen) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.hapus)
-            .setMessage(getString(R.string.konfirmasi_hapus_panen, data.pemanen, data.tanggal))
-            .setNegativeButton(R.string.batal, null)
-            .setPositiveButton(R.string.hapus) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch {
-                    try {
-                        RepositoriPanen.hapus(data.id)                    // DELETE /panen?id=eq.<id>
-                        Toast.makeText(requireContext(), getString(R.string.panen_terhapus, data.pemanen), Toast.LENGTH_SHORT).show()
-                        if (_binding != null) tampilkanRingkasan()
-                    } catch (e: Exception) {
-                        Toast.makeText(requireContext(), PesanError.dari(e), Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-            .show()
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null && ::adapter.isInitialized) tampilkanRingkasan()
     }
 
     // ================= Pertemuan 9 – Fitur 2: Grafik Premi (MPAndroidChart) =================
@@ -236,7 +189,7 @@ class RiwayatFragment : Fragment() {
 
     private fun aturRecyclerView(daftar: List<DataPanen>) {
         // 1. Adapter: data + aksi saat baris diketuk (buat slip PDF)
-        adapter = RiwayatAdapter(daftar) { data -> tampilkanAksi(data) }
+        adapter = RiwayatAdapter(daftar) { data -> bukaDetail(data) }
 
         binding.rvRiwayat.apply {
             // 2. LayoutManager: daftar vertikal (LinearLayoutManager)
@@ -262,35 +215,7 @@ class RiwayatFragment : Fragment() {
         binding.tvKosong.visibility = if (daftar.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    // ================= Pertemuan 9 – Fitur 3: Slip Premi PDF =================
-
-    private fun buatSlip(data: DataPanen) {
-        // 1. Slip pembayaran hanya untuk data yang sudah divalidasi (Dibayar)
-        if (data.status != DataPanen.STATUS_DIBAYAR) {
-            Toast.makeText(requireContext(), R.string.slip_belum_dibayar, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        // 2. Buat file PDF (lihat slip/SlipPdf.kt)
-        val admin = SessionManager(requireContext()).getUsername()
-        val file = SlipPdf.buat(requireContext(), data, admin)
-
-        // 3. Tanya user: buka atau bagikan
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.slip_siap_judul)
-            .setMessage(getString(R.string.slip_siap_pesan, file.name))
-            .setIcon(R.drawable.ic_picture_as_pdf)
-            .setPositiveButton(R.string.slip_bagikan) { _, _ -> SlipPdf.bagikan(requireContext(), file) }
-            .setNeutralButton(R.string.slip_buka) { _, _ ->
-                try {
-                    SlipPdf.buka(requireContext(), file)
-                } catch (e: ActivityNotFoundException) {
-                    Toast.makeText(requireContext(), R.string.slip_gagal_buka, Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(R.string.slip_tutup, null)
-            .show()
-    }
+    // Pertemuan 9 – Fitur 3 (Slip Premi PDF) sekarang ada di halaman Detail Transaksi (slip/AksiSlip.kt)
 
     override fun onDestroyView() {
         super.onDestroyView()
