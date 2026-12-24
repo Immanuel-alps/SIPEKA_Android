@@ -8,10 +8,6 @@ import android.view.MenuItem
 import androidx.core.view.MenuProvider
 import androidx.lifecycle.Lifecycle
 import com.example.sipeka.notifikasi.NotifikasiActivity
-import androidx.lifecycle.lifecycleScope
-import com.example.sipeka.data.RepositoriPemanen
-import com.example.sipeka.data.api.PesanError
-import kotlinx.coroutines.launch
 import android.widget.Toast
 import android.view.LayoutInflater
 import android.view.View
@@ -19,6 +15,7 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import com.example.sipeka.BaseActivity
 import com.example.sipeka.R
@@ -26,7 +23,6 @@ import com.example.sipeka.SessionManager
 import com.example.sipeka.WebActivity
 import com.example.sipeka.data.DataPanen
 import com.example.sipeka.data.Format
-import com.example.sipeka.data.RepositoriPanen
 import com.example.sipeka.databinding.FragmentBerandaBinding
 import com.example.sipeka.databinding.ItemPanenBinding
 import com.example.sipeka.onboarding.OnboardingActivity
@@ -39,6 +35,9 @@ class BerandaFragment : Fragment() {
 
     private var _binding: FragmentBerandaBinding? = null
     private val binding get() = _binding!!
+
+    // State Management: ViewModel dibuat sekali & dipertahankan saat rotasi layar
+    private val viewModel: BerandaViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -72,10 +71,9 @@ class BerandaFragment : Fragment() {
         }, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
         tampilkanHeader()
-        tampilkanRingkasan()
         aturMenuGrid()
-        tampilkanAktivitas()
-        muatDariServer()
+        amatiState()
+        if (savedInstanceState == null) viewModel.muat()
 
         // kartu "pembayaran menunggu" & "Lihat semua" → pindah tab
         binding.cardMenunggu.setOnClickListener {
@@ -86,19 +84,23 @@ class BerandaFragment : Fragment() {
         }
     }
 
-    /** Pertemuan 13: ringkasan Beranda dihitung dari tabel panen & pemanen di Supabase */
-    private fun muatDariServer() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                RepositoriPanen.muat()
-                RepositoriPemanen.muat()
-                if (_binding == null) return@launch
-                tampilkanRingkasan()
-                tampilkanAktivitas()
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), getString(R.string.gagal_memuat, PesanError.dari(e)), Toast.LENGTH_LONG).show()
-            }
+    /**
+     * State Management: Fragment mengamati LiveData di BerandaViewModel.
+     * Setiap kali state berubah, blok observe dijalankan dan tampilan diperbarui.
+     */
+    private fun amatiState() {
+        viewModel.ringkasan.observe(viewLifecycleOwner) { tampilkanRingkasan(it) }
+        viewModel.aktivitas.observe(viewLifecycleOwner) { tampilkanAktivitas(it) }
+        viewModel.pesanError.observe(viewLifecycleOwner) { pesan ->
+            if (pesan == null) return@observe
+            Toast.makeText(requireContext(), getString(R.string.gagal_memuat, pesan), Toast.LENGTH_LONG).show()
+            viewModel.errorDitampilkan()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.perbarui()   // data bisa berubah setelah validasi / input panen di halaman lain
     }
 
     private fun tampilkanHeader() {
@@ -111,15 +113,12 @@ class BerandaFragment : Fragment() {
         binding.tvSapaan.text = getString(R.string.sapaan, session.getUsername())
     }
 
-    private fun tampilkanRingkasan() {
-        val menunggu = RepositoriPanen.menungguValidasi()
-        binding.tvTotalPremi.text = Format.rupiah(RepositoriPanen.totalPremi())
-        binding.tvJumlahPemanen.text = RepositoriPemanen.aktif().size
-            .takeIf { it > 0 }?.toString() ?: RepositoriPanen.jumlahPemanenAktif().toString()
-        binding.tvJumlahValidasi.text = menunggu.size.toString()
-        binding.tvMenunggu.text = getString(R.string.pembayaran_menunggu, menunggu.size)
-        binding.tvNilaiMenunggu.text =
-            getString(R.string.nilai_menunggu, Format.rupiah(menunggu.sumOf { it.premi.total }))
+    private fun tampilkanRingkasan(r: BerandaViewModel.Ringkasan) {
+        binding.tvTotalPremi.text = Format.rupiah(r.totalPremi)
+        binding.tvJumlahPemanen.text = r.jumlahPemanen.toString()
+        binding.tvJumlahValidasi.text = r.jumlahMenunggu.toString()
+        binding.tvMenunggu.text = getString(R.string.pembayaran_menunggu, r.jumlahMenunggu)
+        binding.tvNilaiMenunggu.text = getString(R.string.nilai_menunggu, Format.rupiah(r.nilaiMenunggu))
     }
 
     // ================= Pertemuan 11 – Grid Menu Cepat (RecyclerView + GridLayoutManager) =================
@@ -169,9 +168,9 @@ class BerandaFragment : Fragment() {
     }
 
     /** Menampilkan 3 data panen terbaru memakai layout item_panen.xml */
-    private fun tampilkanAktivitas() {
+    private fun tampilkanAktivitas(daftar: List<DataPanen>) {
         binding.containerAktivitas.removeAllViews()
-        RepositoriPanen.semua().take(3).forEach { data ->
+        daftar.forEach { data ->
             val item = ItemPanenBinding.inflate(layoutInflater, binding.containerAktivitas, false)
             item.tvInisial.text = Format.inisial(data.pemanen)
             item.tvNama.text = data.pemanen

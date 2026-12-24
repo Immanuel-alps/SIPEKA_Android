@@ -66,6 +66,9 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.barcode.scanning)       // Pertemuan 14: ML Kit baca QR (offline)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx) // State Management: ViewModel
+    implementation(libs.androidx.lifecycle.livedata.ktx)  // State Management: LiveData
+    implementation(libs.androidx.fragment.ktx)            // by viewModels() di Fragment
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
